@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { ComplaintFormData, FormStep } from '@/app/types/complaint';
-import { getEmptyFormData, getSampleFormData } from '@/app/lib/initialData';
+import { getEmptyFormData, getSampleFormData, EMPTY_FORM_DATA_EN, EMPTY_FORM_DATA_HI } from '@/app/lib/initialData';
 import { validateStep } from '@/app/lib/validation';
 import { AppLanguage, TRANSLATIONS } from '@/app/lib/translations';
 import { LanguageProvider } from '@/app/context/LanguageContext';
@@ -32,7 +32,7 @@ import { Step1ProformaDetails } from '@/app/components/steps/Step1ProformaDetail
 import { Step2SynopsisEvents } from '@/app/components/steps/Step2SynopsisEvents';
 import { Step3MemoOfParties } from '@/app/components/steps/Step3MemoOfParties';
 import { Step4ComplaintBody } from '@/app/components/steps/Step4ComplaintBody';
-import { Step5Prayer } from '@/app/components/steps/Step5Prayer';
+import { Step5Prayer, buildStandardPrayerNarrative } from '@/app/components/steps/Step5Prayer';
 import { Step6Verification } from '@/app/components/steps/Step6Verification';
 import { Step7Affidavit } from '@/app/components/steps/Step7Affidavit';
 import { Step8Annexures } from '@/app/components/steps/Step8Annexures';
@@ -263,7 +263,43 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
 
   const handleLanguageChange = (newLang: AppLanguage) => {
     setLanguage(newLang);
-    setFormData((prev) => ({ ...prev, language: newLang }));
+    setFormData((prev) => {
+      const next = { ...prev, language: newLang };
+      if (newLang === 'en') {
+        const rawDelay = (next.caseDetails.limitationDelay || '').trim();
+        if (!rawDelay || rawDelay.includes('कोई विलंब नहीं') || rawDelay.includes('सांविधिक परिसीमा')) {
+          next.caseDetails = {
+            ...next.caseDetails,
+            limitationDelay: 'No delay. Complaint filed within the statutory limitation period of 2 years under Section 69 of Consumer Protection Act, 2019.',
+          };
+        }
+        const rawAffidavit = (next.affidavit || '').trim();
+        if (!rawAffidavit || /[\u0900-\u097F]/.test(rawAffidavit)) {
+          next.affidavit = EMPTY_FORM_DATA_EN.affidavit;
+        }
+        const rawPrayer = (next.prayer || '').trim();
+        if (!rawPrayer || /[\u0900-\u097F]/.test(rawPrayer)) {
+          next.prayer = buildStandardPrayerNarrative({ ...next, language: 'en' });
+        }
+      } else {
+        const rawDelay = (next.caseDetails.limitationDelay || '').trim();
+        if (!rawDelay || rawDelay.toLowerCase().includes('no delay')) {
+          next.caseDetails = {
+            ...next.caseDetails,
+            limitationDelay: 'कोई विलंब नहीं। परिवाद उपभोक्ता संरक्षण अधिनियम, 2019 की धारा 69 के तहत 2 वर्ष की सांविधिक परिसीमा के भीतर दायर है।',
+          };
+        }
+        const rawAffidavit = (next.affidavit || '').trim();
+        if (!rawAffidavit || !/[\u0900-\u097F]/.test(rawAffidavit)) {
+          next.affidavit = EMPTY_FORM_DATA_HI.affidavit;
+        }
+        const rawPrayer = (next.prayer || '').trim();
+        if (!rawPrayer || !/[\u0900-\u097F]/.test(rawPrayer)) {
+          next.prayer = buildStandardPrayerNarrative({ ...next, language: 'hi' });
+        }
+      }
+      return next;
+    });
     localStorage.setItem('consumer_complaint_lang', newLang);
   };
 

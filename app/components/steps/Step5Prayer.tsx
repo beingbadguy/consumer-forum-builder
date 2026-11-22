@@ -23,22 +23,23 @@ interface StepProps {
 export function buildStandardPrayerNarrative(data: ComplaintFormData): string {
   const isEn = data.language === 'en';
   const cd = data.caseDetails;
-  const primaryClaim = cd.claimedAmount || cd.valueOfGoods || '25,00,000';
-  const primaryWords =
-    cd.claimedAmountWords || (primaryClaim && primaryClaim !== '0' ? convertNumberToIndianWords(primaryClaim) : '');
+  // Point (i) strictly uses Goods / Service Cost (valueOfGoods / totalConsideration / considerationAmount), NOT total claimedAmount
+  const goodsCost = cd.valueOfGoods || cd.totalConsideration || cd.considerationAmount || '';
+  const goodsWords =
+    goodsCost && goodsCost !== '0' ? convertNumberToIndianWords(goodsCost) : '';
   const interestRate = cd.interestRate || '12';
   const interestDate =
     cd.interestFromDate || cd.dateOfCauseOfAction || (isEn ? 'filing of this complaint' : 'वाद कारण की तिथि / परिवाद दाखिल करने की तिथि');
 
-  const compensation = cd.considerationAmount || cd.compensationAmount || '4,50,000';
+  const compensation = cd.compensationAmount || cd.considerationAmount || '4,50,000';
   const compensationWords = compensation ? convertNumberToIndianWords(compensation) : '';
 
   const litigation = cd.litigationAmount || '50,000';
   const litigationWords = litigation ? convertNumberToIndianWords(litigation) : '';
 
   if (isEn) {
-    const clause1 = `(i) Direct the Opposite Parties, jointly and severally, to pay to the Complainant the claimed / refund amount of Rs. ${primaryClaim}/- ${
-      primaryWords ? `(Rupees ${primaryWords} only)` : ''
+    const clause1 = `(i) Direct the Opposite Parties, jointly and severally, to refund / pay to the Complainant the cost of goods / service value of Rs. ${goodsCost || '__________'}/- ${
+      goodsWords ? `(Rupees ${goodsWords} only)` : ''
     }, together with interest @ ${interestRate}% per annum from ${interestDate} till the date of actual realization.`;
 
     const clause2 = `(ii) Direct the Opposite Parties, jointly and severally, to pay a sum of Rs. ${
@@ -58,8 +59,8 @@ export function buildStandardPrayerNarrative(data: ComplaintFormData): string {
     return `${clause1}\n\n${clause2}\n\n${clause3}\n\n${clause4}`;
   }
 
-  const clause1 = `(i) यह कि विपक्षीगण को संयुक्त एवं पृथक रूप से निर्देश दिया जाए कि वे परिवादी को दावाकृत / धन वापसी राशि रु. ${primaryClaim}/- ${
-    primaryWords ? `(अक्षरे ${primaryWords} रुपये मात्र)` : ''
+  const clause1 = `(i) यह कि विपक्षीगण को संयुक्त एवं पृथक रूप से निर्देश दिया जाए कि वे परिवादी को माल का मूल्य / क्रय प्रतिफल राशि रु. ${goodsCost || '__________'}/- ${
+    goodsWords ? `(अक्षरे ${goodsWords} रुपये मात्र)` : ''
   }, ब्याज सहित @ ${interestRate}% प्रति वर्ष की दर से ${interestDate} से वास्तविक भुगतान होने तक अदा करें।`;
 
   const clause2 = `(ii) यह कि विपक्षीगण को परिवादी को सेवा में गंभीर कमी एवं अनुचित व्यापार व्यवहार के कारण हुई भारी मानसिक संताप, शारीरिक प्रताड़ना एवं आर्थिक क्षति के हर्जाने / मुआवजे के रूप में रु. ${
@@ -103,16 +104,16 @@ export const Step5Prayer: React.FC<StepProps> = ({
         changed = true;
       }
 
-      // Sync prayer claims with Step 1 caseDetails breakdown
-      const claimAmt = cd.claimedAmount || cd.valueOfGoods || '';
-      const compAmt = cd.considerationAmount || cd.compensationAmount || '';
+      // Sync prayer claims with Step 1 caseDetails breakdown (Point 1 = Goods Cost, not grand total)
+      const goodsAmt = cd.valueOfGoods || cd.totalConsideration || cd.considerationAmount || '';
+      const compAmt = cd.compensationAmount || cd.considerationAmount || '';
       const litAmt = cd.litigationAmount || '';
       const intRate = cd.interestRate || '12';
       const intDate = cd.interestFromDate || cd.dateOfCauseOfAction || '';
 
-      if (nextClaims.claimAmount !== claimAmt) {
-        nextClaims.claimAmount = claimAmt;
-        nextClaims.claimAmountWords = cd.claimedAmountWords || convertNumberToIndianWords(claimAmt);
+      if (nextClaims.claimAmount !== goodsAmt) {
+        nextClaims.claimAmount = goodsAmt;
+        nextClaims.claimAmountWords = goodsAmt ? convertNumberToIndianWords(goodsAmt) : '';
         changed = true;
       }
       if (nextClaims.compensationAmount !== compAmt) {
@@ -364,15 +365,29 @@ export const Step5Prayer: React.FC<StepProps> = ({
             </div>
           </div>
 
-          {/* Customer Prayer Narrative Textarea (NO Reset button as requested) */}
+          {/* Customer Prayer Narrative Textarea */}
           <div className="pt-2 space-y-2">
-            <div>
-              <Label htmlFor="customPrayerText" className="block text-xs font-semibold text-[#111111]">
-                {t.narrativeLabel}
-              </Label>
-              <p className="text-[11px] text-[#666666]">
-                {t.narrativeSub}
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <Label htmlFor="customPrayerText" className="block text-xs font-semibold text-[#111111]">
+                  {t.narrativeLabel}
+                </Label>
+                <p className="text-[11px] text-[#666666]">
+                  {t.narrativeSub}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const refreshed = buildStandardPrayerNarrative(data);
+                  updateData((prev) => ({ ...prev, prayer: refreshed }));
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111111] bg-white hover:bg-[#F5F5F5] border border-[#E5E5E5] rounded-lg transition-colors shadow-none self-start sm:self-auto cursor-pointer"
+                title={isEn ? 'Rebuild standard 4 clauses using Step 1 valuation values' : 'चरण 1 के अनुसार मानक प्रार्थना खंड पुनः तैयार करें'}
+              >
+                <span>↻</span>
+                <span>{isEn ? 'Rebuild Standard Prayer Clauses' : 'मानक प्रार्थना खंड पुनः तैयार करें'}</span>
+              </button>
             </div>
             <Textarea
               id="customPrayerText"

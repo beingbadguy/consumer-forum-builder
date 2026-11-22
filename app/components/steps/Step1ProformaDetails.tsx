@@ -260,12 +260,17 @@ export const Step1ProformaDetails: React.FC<StepProps> = ({
       // Auto sync limitation delay and condonation application if hasDelay changes
       if (field === 'hasDelay') {
         if (value === 'No') {
-          nextCd.limitationDelay =
-            'कोई विलंब नहीं। परिवाद उपभोक्ता संरक्षण अधिनियम, 2019 की धारा 69 के तहत 2 वर्ष की सांविधिक परिसीमा के भीतर दायर किया गया है।';
+          nextCd.limitationDelay = isEn
+            ? 'No delay. Complaint filed within the statutory limitation period of 2 years under Section 69 of Consumer Protection Act, 2019.'
+            : 'कोई विलंब नहीं। परिवाद उपभोक्ता संरक्षण अधिनियम, 2019 की धारा 69 के तहत 2 वर्ष की सांविधिक परिसीमा के भीतर दायर किया गया है।';
           nextCd.condonationApplicationAttached = 'N/A';
         } else {
-          const daysText = nextCd.delayDays ? `${nextCd.delayDays} दिन` : 'निर्दिष्ट अवधि';
-          nextCd.limitationDelay = `हाँ, ${daysText} का विलंब। धारा 69(2) के तहत विलंब माफी का आवेदन संलग्न है।`;
+          const daysText = nextCd.delayDays
+            ? (isEn ? `${nextCd.delayDays} days` : `${nextCd.delayDays} दिन`)
+            : (isEn ? 'specified period' : 'निर्दिष्ट अवधि');
+          nextCd.limitationDelay = isEn
+            ? `Yes, delay of ${daysText}. Application for condonation of delay under Section 69(2) is annexed.`
+            : `हाँ, ${daysText} का विलंब। धारा 69(2) के तहत विलंब माफी का आवेदन संलग्न है।`;
           if (nextCd.condonationApplicationAttached === 'N/A') {
             nextCd.condonationApplicationAttached = 'Yes';
           }
@@ -275,7 +280,9 @@ export const Step1ProformaDetails: React.FC<StepProps> = ({
       // If delayDays changes while hasDelay is Yes
       if (field === 'delayDays' && typeof value === 'string') {
         if (nextCd.hasDelay === 'Yes') {
-          nextCd.limitationDelay = `हाँ, ${value || '____'} दिन का विलंब। धारा 69(2) के तहत विलंब माफी का आवेदन संलग्न है।`;
+          nextCd.limitationDelay = isEn
+            ? `Yes, delay of ${value || '____'} days. Application for condonation of delay under Section 69(2) is annexed.`
+            : `हाँ, ${value || '____'} दिन का विलंब। धारा 69(2) के तहत विलंब माफी का आवेदन संलग्न है।`;
         }
       }
 

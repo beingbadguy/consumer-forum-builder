@@ -306,13 +306,29 @@ export async function generateDocxBlob(data: ComplaintFormData): Promise<Blob> {
     }),
   ];
 
+  const hasAdvocate = cd.hasAdvocate === 'Yes' || Boolean(cd.advocateName && cd.advocateName.trim().length > 0);
+  if (hasAdvocate) {
+    indexTableRows.push(
+      new TableRow({
+        children: [
+          createCell('6.', { align: AlignmentType.CENTER }),
+          createCell(isEn ? "Complainant's Advocate Details & Vakalatnama / Authorization Memo" : 'अधिवक्ता विवरण एवं वकालतनामा / प्राधिकार पत्र (Vakalatnama)'),
+          createCell('8', { align: AlignmentType.CENTER }),
+        ],
+      })
+    );
+  }
+
+  const annexureStartIndex = hasAdvocate ? 7 : 6;
+  const annexureStartPage = hasAdvocate ? 9 : 8;
+
   validAnnexures.forEach((ann, idx) => {
     indexTableRows.push(
       new TableRow({
         children: [
-          createCell(`${6 + idx}.`, { align: AlignmentType.CENTER }),
-          createCell(`${ann.annexureNo || `Annexure-${idx + 1}`}: ${ann.title || (isEn ? 'Supporting Document' : 'साक्ष्य दस्तावेज')}`),
-          createCell(`${8 + idx}`, { align: AlignmentType.CENTER }),
+          createCell(`${annexureStartIndex + idx}.`, { align: AlignmentType.CENTER }),
+          createCell(`${ann.annexureNo || (isEn ? `Annexure-${idx + 1}` : `संलग्नक-${idx + 1}`)}: ${ann.title || (isEn ? 'Supporting Document' : 'साक्ष्य दस्तावेज')}`),
+          createCell(`${annexureStartPage + idx}`, { align: AlignmentType.CENTER }),
         ],
       })
     );
@@ -747,14 +763,17 @@ export async function generateDocxBlob(data: ComplaintFormData): Promise<Blob> {
     )
   );
 
+  const goodsDisplay = cd.valueOfGoods || cd.totalConsideration || cd.considerationAmount || claimedDisplay;
+  const goodsWordsDisplay = goodsDisplay && goodsDisplay !== '0' ? convertNumberToIndianWords(goodsDisplay) : '';
+
   if (data.prayer && data.prayer.trim().length > 0) {
     children.push(p(data.prayer, { spaceAfter: 120 }));
   } else {
     children.push(
       p(
         isEn
-          ? `(i) Direct the Opposite Parties, jointly and severally, to pay to the complainant the claimed / refund amount of Rs. ${claimedDisplay}/- (Rupees ${claimedWordsDisplay} only), together with interest @ ${cd.interestRate || '12'}% per annum from the date of filing of this complaint, till the date of actual payment.`
-          : `(i) यह कि विपक्षीगण को संयुक्त एवं पृथक रूप से निर्देश दिया जाए कि वे परिवादी को दावाकृत / धन वापसी राशि रु. ${claimedDisplay}/- (अक्षरे ${claimedWordsDisplay} रुपये मात्र), ब्याज सहित @ ${cd.interestRate || '12'}% प्रति वर्ष की दर से वास्तविक भुगतान होने तक अदा करें।`,
+          ? `(i) Direct the Opposite Parties, jointly and severally, to refund / pay to the Complainant the value / cost of goods or services of Rs. ${goodsDisplay}/- ${goodsWordsDisplay ? `(Rupees ${goodsWordsDisplay} only)` : ''}, together with interest @ ${cd.interestRate || '12'}% per annum from ${cd.interestFromDate || cd.dateOfCauseOfAction || 'date of cause of action'}, till the date of actual realization.`
+          : `(i) यह कि विपक्षीगण को संयुक्त एवं पृथक रूप से निर्देश दिया जाए कि वे परिवादी को माल का मूल्य / क्रय प्रतिफल राशि रु. ${goodsDisplay}/- ${goodsWordsDisplay ? `(अक्षरे ${goodsWordsDisplay} रुपये मात्र)` : ''}, ब्याज सहित @ ${cd.interestRate || '12'}% प्रति वर्ष की दर से वास्तविक भुगतान होने तक अदा करें।`,
         { spaceAfter: 100 }
       ),
       p(
@@ -862,17 +881,24 @@ export async function generateDocxBlob(data: ComplaintFormData): Promise<Blob> {
       { spaceAfter: 120 }
     ),
     p(
-      isEn
-        ? '1. That I am the complainant in the accompanying consumer complaint and, being fully acquainted with the facts and circumstances of the case, I am competent to swear this affidavit.\n\n' +
-          `2. That I have read and understood the contents of the accompanying consumer complaint, and the statements made in paragraphs 1 to ${paraCount} thereof are true and correct to my personal knowledge, information and belief.\n\n` +
-          '3. That all the annexures annexed with the accompanying complaint are true Xerox copies of their respective originals and are relied upon in support of the present complaint.\n\n' +
-          '4. That the statements made in the accompanying complaint are true and correct, and nothing material has been concealed or suppressed therefrom.\n\n' +
-          '5. That this affidavit is being sworn for the purpose of supporting the accompanying consumer complaint and the documents annexed thereto before this Hon\'ble Commission.'
-        : '1. यह कि मैं संलग्न उपभोक्ता परिवाद का परिवादी/शपथकर्ता हूँ तथा मामले के तथ्यों एवं परिस्थितियों से पूर्णतः भली-भांति अवगत होने के कारण यह शपथ पत्र प्रस्तुत करने हेतु पूर्णतः सक्षम हूँ।\n\n' +
-          `2. यह कि मैंने संलग्न परिवाद पत्र की विषय-वस्तु को भली-भांति पढ़ व समझ लिया है, तथा इसके प्रस्तर 1 से ${paraCount} में वर्णित समस्त कथन मेरे निजी ज्ञान, विश्वास एवं अभिलेखों के अनुसार सत्य व सही हैं।\n\n` +
-          '3. यह कि संलग्न परिवाद पत्र के साथ प्रस्तुत किए गए समस्त संलग्नक (Annexures) अपने-अपने मूल दस्तावेजों की सत्य छायाप्रतियां हैं, जिन पर इस परिवाद के समर्थन में भरोसा किया गया है।\n\n' +
-          '4. यह कि संलग्न परिवाद पत्र में किया गया प्रत्येक कथन सत्य व सही है तथा इसमें किसी भी सारवान तथ्य को छिपाया अथवा दबाया नहीं गया है।\n\n' +
-          '5. यह कि यह शपथ पत्र इस माननीय आयोग के समक्ष संलग्न उपभोक्ता परिवाद एवं साक्ष्य दस्तावेजों के समर्थन हेतु प्रस्तुत किया जा रहा है।',
+      (() => {
+        const raw = (data.affidavit || '').trim();
+        const hasHindi = /[\u0900-\u097F]/.test(raw);
+        const hasEnglish = /[A-Za-z]/.test(raw);
+        if (isEn && raw.length > 0 && !hasHindi && hasEnglish) return raw;
+        if (!isEn && raw.length > 0 && hasHindi) return raw;
+        return isEn
+          ? '1. That I am the complainant in the accompanying consumer complaint and, being fully acquainted with the facts and circumstances of the case, I am competent to swear this affidavit.\n\n' +
+            `2. That I have read and understood the contents of the accompanying consumer complaint, and the statements made in paragraphs 1 to ${paraCount} thereof are true and correct to my personal knowledge, information and belief.\n\n` +
+            '3. That all the annexures annexed with the accompanying complaint are true Xerox copies of their respective originals and are relied upon in support of the present complaint.\n\n' +
+            '4. That the statements made in the accompanying complaint are true and correct, and nothing material has been concealed or suppressed therefrom.\n\n' +
+            '5. That this affidavit is being sworn for the purpose of supporting the accompanying consumer complaint and the documents annexed thereto before this Hon\'ble Commission.'
+          : '1. यह कि मैं संलग्न उपभोक्ता परिवाद का परिवादी/शपथकर्ता हूँ तथा मामले के तथ्यों एवं परिस्थितियों से पूर्णतः भली-भांति अवगत होने के कारण यह शपथ पत्र प्रस्तुत करने हेतु पूर्णतः सक्षम हूँ।\n\n' +
+            `2. यह कि मैंने संलग्न परिवाद पत्र की विषय-वस्तु को भली-भांति पढ़ व समझ लिया है, तथा इसके प्रस्तर 1 से ${paraCount} में वर्णित समस्त कथन मेरे निजी ज्ञान, विश्वास एवं अभिलेखों के अनुसार सत्य व सही हैं।\n\n` +
+            '3. यह कि संलग्न परिवाद पत्र के साथ प्रस्तुत किए गए समस्त संलग्नक (Annexures) अपने-अपने मूल दस्तावेजों की सत्य छायाप्रतियां हैं, जिन पर इस परिवाद के समर्थन में भरोसा किया गया है।\n\n' +
+            '4. यह कि संलग्न परिवाद पत्र में किया गया प्रत्येक कथन सत्य व सही है तथा इसमें किसी भी सारवान तथ्य को छिपाया अथवा दबाया नहीं गया है।\n\n' +
+            '5. यह कि यह शपथ पत्र इस माननीय आयोग के समक्ष संलग्न उपभोक्ता परिवाद एवं साक्ष्य दस्तावेजों के समर्थन हेतु प्रस्तुत किया जा रहा है।';
+      })(),
       { spaceAfter: 140 }
     ),
     p(
@@ -889,6 +915,92 @@ export async function generateDocxBlob(data: ComplaintFormData): Promise<Blob> {
       { align: AlignmentType.RIGHT, spaceBefore: 120 }
     )
   );
+
+  // =========================================================================
+  // 6. COMPLAINANT'S ADVOCATE DETAILS & VAKALATNAMA (IF HAS ADVOCATE)
+  // =========================================================================
+  if (hasAdvocate) {
+    children.push(
+      new Paragraph({ children: [new PageBreak()] }),
+      p(cd.commissionName || (isEn ? 'DISTRICT CONSUMER DISPUTES REDRESSAL COMMISSION' : 'जिला उपभोक्ता विवाद प्रतितोष आयोग'), {
+        bold: true,
+        align: AlignmentType.CENTER,
+        size: 26,
+        spaceAfter: 80,
+      }),
+      p(cd.commissionPlace || primaryComplainant.district || '________________________', {
+        bold: true,
+        align: AlignmentType.CENTER,
+        size: 24,
+        spaceAfter: 100,
+      }),
+      p(isEn ? `CONSUMER COMPLAINT NO. ${cd.complaintNo || '........'} OF ${currentFilingYear}` : `उपभोक्ता परिवाद वाद संख्या: ${cd.complaintNo || '........'} वर्ष ${currentFilingYear}`, {
+        bold: true,
+        align: AlignmentType.CENTER,
+        size: 22,
+        spaceAfter: 120,
+      }),
+      pRuns(
+        [
+          { text: isEn ? 'IN THE MATTER OF:\n' : 'मामले में:\n', bold: true },
+          { text: `${primaryComplainant.name || '________________________'}` },
+          { text: isEn ? ' ... COMPLAINANT(S)\n' : ' ... परिवादी\n', bold: true },
+          { text: isEn ? 'VERSUS\n' : 'बनाम\n', bold: true },
+          { text: `${primaryOp.name || '________________________'}` },
+          { text: isEn ? ' ... OPPOSITE PARTY/PARTIES' : ' ... विपक्षीगण', bold: true },
+        ],
+        { spaceAfter: 140 }
+      ),
+      p(isEn ? 'MEMO OF ADVOCATE DETAILS & VAKALATNAMA' : 'अधिवक्ता विवरण एवं वकालतनामा (VAKALATNAMA)', {
+        bold: true,
+        underline: true,
+        align: AlignmentType.CENTER,
+        size: 26,
+        spaceAfter: 120,
+      }),
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({
+            children: [
+              createCell(isEn ? 'Advocate Full Name:' : 'अधिवक्ता का पूरा नाम:', { bold: true }),
+              createCell(cd.advocateName || '—'),
+            ],
+          }),
+          new TableRow({
+            children: [
+              createCell(isEn ? 'Mobile / Contact No:' : 'मोबाइल / संपर्क नंबर:', { bold: true }),
+              createCell(cd.advocatePhone || '—'),
+            ],
+          }),
+          new TableRow({
+            children: [
+              createCell(isEn ? 'Chamber / Office Address:' : 'चैंबर / कार्यालय का पता:', { bold: true }),
+              createCell(cd.advocateAddress || '—'),
+            ],
+          }),
+        ],
+      }),
+      p(
+        isEn
+          ? `I/We, the above-named Complainant(s), do hereby appoint, retain and authorize Adv. ${cd.advocateName || 'Counsel'}, Advocate, to appear, plead, act, lead evidence, compromise, and conduct the above consumer complaint on my/our behalf before this Hon'ble Commission. All acts, deeds and things done by the said counsel in the proceedings are hereby unconditionally ratified and confirmed.`
+          : `मैं/हम, उपरोक्त नामित परिवादी, एतद्द्वारा अधिवक्ता श्री/सुश्री ${cd.advocateName || 'अधिवक्ता'} को इस माननीय आयोग के समक्ष प्रस्तुत उक्त उपभोक्ता परिवाद में मेरी/हमारी ओर से उपस्थित होने, पैरवी करने, बहस करने, साक्ष्य प्रस्तुत करने, आवेदन व शपथ पत्र हस्ताक्षरित व दाखिल करने हेतु अपना अधिवक्ता नियुक्त व अधिकृत करता/करती हूँ।`,
+        { spaceBefore: 120, spaceAfter: 120 }
+      ),
+      pRuns(
+        [
+          { text: isEn ? 'Place: ' : 'स्थान: ' },
+          { text: `${primaryComplainant.district || '________________'}\n` },
+          { text: isEn ? 'Date: ' : 'दिनांक: ' },
+          { text: `${data.verificationDate || data.affidavitDate || '________________'}\n\n\n` },
+          { text: isEn ? 'ACCEPTED & FILED BY:                                    SIGNATURE OF CLIENT / COMPLAINANT:\n' : 'स्वीकारकर्ता व प्रस्तुतकर्ता:                                    परिवादी के हस्ताक्षर:\n', bold: true },
+          { text: `${cd.advocateName || 'Advocate'}                                            ${primaryComplainant.name || 'Complainant'}\n` },
+          { text: isEn ? 'Advocate / Legal Counsel                                    Complainant(s)' : 'अधिवक्ता / लीगल कौंसिल                                    परिवादी' },
+        ],
+        { spaceBefore: 160 }
+      )
+    );
+  }
 
   // Assemble Complete Document
   const doc = new Document({

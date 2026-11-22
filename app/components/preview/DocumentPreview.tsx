@@ -340,6 +340,20 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
           >
             {isEn ? 'Affidavit' : 'शपथ पत्र'}
           </button>
+
+          {(data.caseDetails.hasAdvocate === 'Yes' || Boolean(data.caseDetails.advocateName && data.caseDetails.advocateName.trim().length > 0)) && (
+            <button
+              type="button"
+              onClick={() => setSelectedPage('advocate')}
+              className={`px-3 py-1 text-xs font-medium rounded-md shrink-0 transition-all ${
+                selectedPage === 'advocate'
+                  ? 'bg-[#111111] text-white font-medium shadow-none'
+                  : 'text-[#555555] hover:text-[#111111] bg-white hover:bg-[#F5F5F5] border border-[#E5E5E5]'
+              }`}
+            >
+              {isEn ? 'Advocate / Vakalatnama' : 'अधिवक्ता / वकालतनामा'}
+            </button>
+          )}
         </div>
       </div>
 

@@ -15,6 +15,18 @@ interface StepProps {
   errors: Record<string, string>;
 }
 
+const STANDARD_AFFIDAVIT_EN = `1. That I am the complainant in the accompanying consumer complaint and, being fully acquainted with the facts and circumstances of the case, I am competent to swear this affidavit.
+2. That I have read and understood the contents of the accompanying consumer complaint, and the statements made in paragraphs 1 to the end thereof are true and correct to my personal knowledge, information and belief.
+3. That all the annexures annexed with the accompanying complaint are true copies of their respective originals and are relied upon in support of the present complaint.
+4. That the statements made in the accompanying complaint are true and correct, and nothing material has been concealed or suppressed therefrom.
+5. That this affidavit is being sworn for the purpose of supporting the accompanying consumer complaint and the documents annexed thereto before this Hon'ble Commission.`;
+
+const STANDARD_AFFIDAVIT_HI = `1. यह कि मैं संलग्न उपभोक्ता परिवाद में परिवादी हूँ और मामले के तथ्यों एवं परिस्थितियों से पूर्णतः भली-भांति अवगत हूँ।
+2. यह कि संलग्न परिवाद पत्र के पैरा 1 से लेकर अंत तक में किए गए सभी कथन मेरे व्यक्तिगत ज्ञान एवं रिकॉर्ड के अनुसार सत्य व सही हैं।
+3. यह कि परिवाद के साथ संलग्न सभी दस्तावेज उनके मूल दस्तावेजों की सत्य प्रतिलिपियां हैं।
+4. यह कि इस परिवाद में कोई भी भौतिक अथवा सारवान तथ्य छिपाया या दबाया नहीं गया है।
+5. यह कि यह शपथ पत्र माननीय आयोग के समक्ष परिवाद के समर्थन में प्रस्तुत करने हेतु निष्पादित किया जा रहा है।`;
+
 export const Step7Affidavit: React.FC<StepProps> = ({
   data,
   updateData,
@@ -24,10 +36,34 @@ export const Step7Affidavit: React.FC<StepProps> = ({
   const t = TRANSLATIONS[data.language || 'hi'].step7;
   const primaryComp = data.complainants[0] || { name: '' };
 
+  // Auto sync affidavit language to prevent Hindi text in English affidavit
+  React.useEffect(() => {
+    const raw = (data.affidavit || '').trim();
+    const hasHindi = /[\u0900-\u097F]/.test(raw);
+    if (isEn && (!raw || hasHindi)) {
+      updateData((prev) => ({
+        ...prev,
+        affidavit: STANDARD_AFFIDAVIT_EN,
+      }));
+    } else if (!isEn && (!raw || !hasHindi)) {
+      updateData((prev) => ({
+        ...prev,
+        affidavit: STANDARD_AFFIDAVIT_HI,
+      }));
+    }
+  }, [isEn, updateData]);
+
   const handleFieldChange = (field: keyof ComplaintFormData, value: string) => {
     updateData((prev) => ({
       ...prev,
       [field]: value,
+    }));
+  };
+
+  const handleResetToStandard = () => {
+    updateData((prev) => ({
+      ...prev,
+      affidavit: isEn ? STANDARD_AFFIDAVIT_EN : STANDARD_AFFIDAVIT_HI,
     }));
   };
 
@@ -83,12 +119,25 @@ export const Step7Affidavit: React.FC<StepProps> = ({
           </div>
 
           <div>
-            <Label htmlFor="affidavitClauses" className="block text-xs font-medium text-[#222222] mb-1.5">
-              {isEn ? 'Numbered Sworn Affirmation Paragraphs' : 'सशपथ कथन के बिंदुवार पैराग्राफ (Numbered Affirmation Paragraphs)'} <span className="text-red-600">*</span>
-            </Label>
-            <p className="text-[11px] text-[#666666] mb-2">
-              {isEn ? 'Standard 5 statutory affidavit clauses under Rule 14:' : 'मानक 5 कानूनी शपथ बिंदु जो न्यायालय में प्रस्तुत किए जाते हैं:'}
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1.5">
+              <div>
+                <Label htmlFor="affidavitClauses" className="block text-xs font-medium text-[#222222]">
+                  {isEn ? 'Numbered Sworn Affirmation Paragraphs' : 'सशपथ कथन के बिंदुवार पैराग्राफ (Numbered Affirmation Paragraphs)'} <span className="text-red-600">*</span>
+                </Label>
+                <p className="text-[11px] text-[#666666] mt-0.5">
+                  {isEn ? 'Standard 5 statutory affidavit clauses under Rule 14:' : 'मानक 5 कानूनी शपथ बिंदु जो न्यायालय में प्रस्तुत किए जाते हैं:'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleResetToStandard}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111111] bg-white hover:bg-[#F5F5F5] border border-[#E5E5E5] rounded-lg transition-colors shadow-none self-start sm:self-auto cursor-pointer"
+                title={isEn ? 'Reset to standard English affidavit clauses' : 'मानक हिंदी शपथ पत्र खंड पुनः लोड करें'}
+              >
+                <span>↻</span>
+                <span>{isEn ? 'Reset to Standard Clauses' : 'मानक शपथ बिंदु पुनः लोड करें'}</span>
+              </button>
+            </div>
             <Textarea
               id="affidavitClauses"
               rows={9}
