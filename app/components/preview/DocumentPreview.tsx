@@ -5,6 +5,7 @@ import { ComplaintFormData } from '../../types/complaint';
 import { LegalPages } from './LegalPages';
 import { exportToPdf, printDocument } from '../../lib/pdfExport';
 import { exportToDocx } from '../../lib/docxExport';
+import { hasAdvocateFilled } from '../../lib/documentHelpers';
 import { TRANSLATIONS } from '../../lib/translations';
 import { Icons } from '../ui/Icons';
 
@@ -73,7 +74,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       const filename = `Consumer_Complaint_${data.caseDetails.category || 'Complaint'}_${
         data.complainants[0]?.name ? data.complainants[0].name.replace(/\s+/g, '_') : 'Filing'
       }.docx`;
-      await exportToDocx(data, filename);
+      await exportToDocx(data, filename, numberingMode);
       setIsExportingDocx(false);
     } catch (err) {
       console.error(err);
@@ -333,7 +334,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             type="button"
             onClick={() => setSelectedPage('affidavit')}
             className={`px-3 py-1 text-xs font-medium rounded-md shrink-0 transition-all ${
-              selectedPage === 'affidavit' || selectedPage === 7 || selectedPage === 9
+              selectedPage === 'affidavit' || selectedPage === 9
                 ? 'bg-[#111111] text-white font-medium shadow-none'
                 : 'text-[#555555] hover:text-[#111111] bg-white hover:bg-[#F5F5F5] border border-[#E5E5E5]'
             }`}
@@ -341,7 +342,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
             {isEn ? 'Affidavit' : 'शपथ पत्र'}
           </button>
 
-          {(data.caseDetails.hasAdvocate === 'Yes' || Boolean(data.caseDetails.advocateName && data.caseDetails.advocateName.trim().length > 0)) && (
+          {hasAdvocateFilled(data.caseDetails) && (
             <button
               type="button"
               onClick={() => setSelectedPage('advocate')}
@@ -351,7 +352,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
                   : 'text-[#555555] hover:text-[#111111] bg-white hover:bg-[#F5F5F5] border border-[#E5E5E5]'
               }`}
             >
-              {isEn ? 'Advocate / Vakalatnama' : 'अधिवक्ता / वकालतनामा'}
+              {isEn ? 'Vakalatnama (Advocate)' : 'वकालतनामा (अधिवक्ता)'}
             </button>
           )}
         </div>

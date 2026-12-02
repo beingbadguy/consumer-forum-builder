@@ -35,11 +35,14 @@ export async function exportToPdf(elementId: string, filename = 'Consumer_Compla
       pagebreak: { mode: ['css', 'legacy'] },
     };
 
+    element.classList.add('pdf-export-mode');
     try {
       await window.html2pdf().set(opt).from(element).save();
       return;
     } catch (err) {
       console.error('html2pdf generation error, falling back to print:', err);
+    } finally {
+      element.classList.remove('pdf-export-mode');
     }
   }
 

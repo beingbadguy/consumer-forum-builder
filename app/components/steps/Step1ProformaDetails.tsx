@@ -1116,7 +1116,9 @@ export const Step1ProformaDetails: React.FC<StepProps> = ({
                 handleCaseDetailChange('hasAdvocate', val);
                 if (val === 'No') {
                   handleCaseDetailChange('advocateName', '');
+                  handleCaseDetailChange('advocateEnrolmentNo', '');
                   handleCaseDetailChange('advocatePhone', '');
+                  handleCaseDetailChange('advocateEmail', '');
                   handleCaseDetailChange('advocateAddress', '');
                 }
               }}
@@ -1127,49 +1129,87 @@ export const Step1ProformaDetails: React.FC<StepProps> = ({
             </Select>
           </div>
 
-          {(cd.hasAdvocate === 'Yes' || (!cd.hasAdvocate && cd.advocateName)) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#F0F0F0]">
-              <div>
-                <Label htmlFor="advocateName" className="block text-xs font-medium text-[#222222] mb-1.5">
-                  {isEn ? 'Advocate Full Name' : 'अधिवक्ता का पूरा नाम'} <span className="text-red-600">*</span>
-                </Label>
-                <Input
-                  id="advocateName"
-                  type="text"
-                  value={cd.advocateName}
-                  onChange={(e) => handleCaseDetailChange('advocateName', e.target.value)}
-                  placeholder={isEn ? 'Enter Advocate Name' : 'अधिवक्ता का नाम दर्ज करें'}
-                  className="bg-white"
-                />
+          {(cd.hasAdvocate === 'Yes' || (!cd.hasAdvocate && (cd.advocateName || cd.advocateEnrolmentNo || cd.advocatePhone || cd.advocateEmail || cd.advocateAddress))) && (
+            <div className="space-y-4 pt-3 border-t border-[#F0F0F0]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="advocateName" className="block text-xs font-medium text-[#222222] mb-1.5">
+                    {isEn ? 'Advocate Full Name' : 'अधिवक्ता का पूरा नाम'} <span className="text-red-600">*</span>
+                  </Label>
+                  <Input
+                    id="advocateName"
+                    type="text"
+                    value={cd.advocateName}
+                    onChange={(e) => handleCaseDetailChange('advocateName', e.target.value)}
+                    placeholder={isEn ? 'Enter Advocate Name' : 'अधिवक्ता का नाम दर्ज करें'}
+                    className="bg-white"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="advocateEnrolmentNo" className="block text-xs font-medium text-[#222222] mb-1.5">
+                    {t.advocateEnrolmentNo}
+                  </Label>
+                  <Input
+                    id="advocateEnrolmentNo"
+                    type="text"
+                    noTransliterate={true}
+                    value={cd.advocateEnrolmentNo || ''}
+                    onChange={(e) => handleCaseDetailChange('advocateEnrolmentNo', e.target.value)}
+                    placeholder={isEn ? 'e.g. BR/1428/2014 or D/1234/2018' : 'जैसे: BR/1428/2014'}
+                    className="bg-white font-mono"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="advocatePhone" className="block text-xs font-medium text-[#222222] mb-1.5">
+                    {isEn ? 'Advocate Mobile / Phone Number' : 'अधिवक्ता का मोबाइल / संपर्क नंबर'}
+                  </Label>
+                  <Input
+                    id="advocatePhone"
+                    type="text"
+                    noTransliterate={true}
+                    value={cd.advocatePhone}
+                    onChange={(e) => handleCaseDetailChange('advocatePhone', e.target.value)}
+                    placeholder={isEn ? '10-digit mobile number' : '10 अंकों का मोबाइल नंबर'}
+                    className="bg-white font-mono"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="advocateEmail" className="block text-xs font-medium text-[#222222] mb-1.5">
+                    {t.advocateEmail}
+                  </Label>
+                  <Input
+                    id="advocateEmail"
+                    type="email"
+                    noTransliterate={true}
+                    value={cd.advocateEmail || ''}
+                    onChange={(e) => handleCaseDetailChange('advocateEmail', e.target.value)}
+                    placeholder={isEn ? 'advocate@example.com' : 'advocate@example.com'}
+                    className="bg-white"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <Label htmlFor="advocateAddress" className="block text-xs font-medium text-[#222222] mb-1.5">
+                    {isEn ? 'Advocate Chamber / Office Address' : 'अधिवक्ता का चैंबर / कार्यालय का पता'}
+                  </Label>
+                  <Input
+                    id="advocateAddress"
+                    type="text"
+                    value={cd.advocateAddress}
+                    onChange={(e) => handleCaseDetailChange('advocateAddress', e.target.value)}
+                    placeholder={isEn ? 'Full Chamber / Office Address' : 'चैंबर / कार्यालय का पूरा पता'}
+                    className="bg-white"
+                  />
+                </div>
               </div>
 
-              <div>
-                <Label htmlFor="advocatePhone" className="block text-xs font-medium text-[#222222] mb-1.5">
-                  {isEn ? 'Advocate Mobile / Phone Number' : 'अधिवक्ता का मोबाइल / संपर्क नंबर'}
-                </Label>
-                <Input
-                  id="advocatePhone"
-                  type="text"
-                  noTransliterate={true}
-                  value={cd.advocatePhone}
-                  onChange={(e) => handleCaseDetailChange('advocatePhone', e.target.value)}
-                  placeholder={isEn ? '10-digit mobile number' : '10 अंकों का मोबाइल नंबर'}
-                  className="bg-white font-mono"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <Label htmlFor="advocateAddress" className="block text-xs font-medium text-[#222222] mb-1.5">
-                  {isEn ? 'Advocate Chamber / Office Address' : 'अधिवक्ता का चैंबर / कार्यालय का पता'}
-                </Label>
-                <Input
-                  id="advocateAddress"
-                  type="text"
-                  value={cd.advocateAddress}
-                  onChange={(e) => handleCaseDetailChange('advocateAddress', e.target.value)}
-                  placeholder={isEn ? 'Full Chamber / Office Address' : 'चैंबर / कार्यालय का पूरा पता'}
-                  className="bg-white"
-                />
+              <div className="p-3 rounded-lg bg-[#FAFAFA] border border-[#E5E5E5] text-[11px] text-[#555555]">
+                {isEn
+                  ? 'Note: When advocate details are filled, a formatted Vakalatnama is automatically added at the end of the Index, PDF, and Word (.docx) export.'
+                  : 'नोट: अधिवक्ता का विवरण भरने पर अनुक्रमणिका, PDF और Word (.docx) दस्तावेज के अंत में एक पूर्ण वकालतनामा पृष्ठ स्वतः जोड़ा जाएगा।'}
               </div>
             </div>
           )}

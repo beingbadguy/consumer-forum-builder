@@ -184,3 +184,23 @@
     break-after: avoid;
   }
 }
+
+/* PDF Export Mode (html2pdf exact A4 page alignment) */
+.pdf-export-mode {
+  gap: 0 !important;
+  transform: none !important;
+}
+
+.pdf-export-mode .legal-a4-sheet {
+  margin: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  min-height: 296mm !important;
+  page-break-after: always !important;
+  break-after: page !important;
+}
+
+.pdf-export-mode .legal-a4-sheet:last-child {
+  page-break-after: avoid !important;
+  break-after: avoid !important;
+}

@@ -64,6 +64,7 @@ export interface CaseDetails {
   // Advocate details
   hasAdvocate?: string; // 'No' | 'Yes'
   advocateName: string;
+  advocateEnrolmentNo?: string;
   advocateAddress: string;
   advocatePhone: string;
   advocateEmail: string;

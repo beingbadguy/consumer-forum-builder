@@ -1,88 +1,27 @@
 'use client';
 
 import React from 'react';
-import { ComplaintFormData, OppositeParty } from '../../types/complaint';
-import { convertNumberToIndianWords } from '../../lib/numberToWords';
+import { ComplaintFormData } from '../../types/complaint';
+import {
+  CATEGORY_LABELS_HI,
+  NumberingMode,
+  formatRelation,
+  getDocumentPlan,
+  getLimitationDelayText,
+  getResolvedAffidavit,
+  getResolvedAmounts,
+  getResolvedPrayer,
+  getResolvedWitnesses,
+  getVakalatnamaData,
+  opSuffix,
+  parseLegalDateParts,
+  toRoman,
+} from '../../lib/documentHelpers';
 
 export interface LegalPagesProps {
   data: ComplaintFormData;
   pageFilter?: number | string | null; // null means show all pages, 'index' means only index
-  numberingMode?: 'proforma1' | 'consecutive';
-}
-
-function toRoman(num: number): string {
-  const romanLookup: [number, string][] = [
-    [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']
-  ];
-  let result = '';
-  for (const [val, sym] of romanLookup) {
-    while (num >= val) {
-      result += sym;
-      num -= val;
-    }
-  }
-  return result;
-}
-
-const opSuffix = (ops: OppositeParty[], isEn = true) => {
-  if (ops.length <= 1) return '';
-  if (isEn) {
-    if (ops.length === 2) return ' & Another';
-    return ' & Others';
-  }
-  if (ops.length === 2) return ' एवं अन्य';
-  return ' एवं अन्यगण';
-};
-
-const CATEGORY_LABELS_HI: Record<string, string> = {
-  'Insurance': 'बीमा विवाद (Insurance)',
-  'Housing': 'आवास / रियल एस्टेट (Housing)',
-  'Banking & Financial Services': 'बैंकिंग एवं वित्तीय सेवाएं (Banking & Financial Services)',
-  'Defective Goods / Manufacturing Defect': 'दोषपूर्ण उत्पाद / निर्माण दोष (Defective Goods)',
-  'Deficiency in Service': 'सेवा में कमी (Deficiency in Service)',
-  'E-Commerce & Online Orders': 'ई-कॉमर्स एवं ऑनलाइन ऑर्डर (E-Commerce)',
-  'Medical Negligence & Healthcare': 'चिकित्सा लापरवाही एवं अस्पताल (Medical Negligence)',
-  'Airlines & Travel': 'एयरलाइंस एवं यात्रा (Airlines & Travel)',
-  'Telecommunications': 'दूरसंचार एवं मोबाइल सेवाएं (Telecommunications)',
-  'Automobiles & Vehicles': 'वाहन एवं ऑटोमोबाइल (Automobiles)',
-  'Education & Coaching': 'शिक्षा एवं कोचिंग संस्थान (Education & Coaching)',
-  'Other Consumer Disputes': 'अन्य उपभोक्ता विवाद (Other Consumer Disputes)',
-};
-
-function formatRelation(relationType?: string, isEn = true): string {
-  if (isEn) {
-    if (relationType === 'W/O') return 'wife of';
-    if (relationType === 'S/O') return 'son of';
-    if (relationType === 'D/O') return 'daughter of';
-    if (relationType === 'C/O') return 'care of';
-    return relationType || 'wife/son/daughter of';
-  }
-  if (relationType === 'W/O') return 'पत्नी';
-  if (relationType === 'S/O') return 'पुत्र';
-  if (relationType === 'D/O') return 'पुत्री';
-  if (relationType === 'C/O') return 'देखरेख';
-  return 'पुत्र / पुत्री / पत्नी';
-}
-
-function parseCurrencyNumber(val?: string): number {
-  if (!val) return 0;
-  const cleaned = val.replace(/[^0-9.]/g, '');
-  const num = parseFloat(cleaned);
-  return isNaN(num) ? 0 : num;
-}
-
-function formatToIndianCurrency(num: number): string {
-  if (num === 0) return '';
-  const parts = Math.round(num).toString().split('.');
-  const integerPart = parts[0];
-  const decimalPart = parts[1] ? `.${parts[1]}` : '';
-
-  let lastThree = integerPart.substring(integerPart.length - 3);
-  const otherNumbers = integerPart.substring(0, integerPart.length - 3);
-  if (otherNumbers !== '') {
-    lastThree = ',' + lastThree;
-  }
-  return otherNumbers.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + lastThree + decimalPart;
+  numberingMode?: NumberingMode;
 }
 
 export const LegalPages: React.FC<LegalPagesProps> = ({
@@ -91,226 +30,40 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
   numberingMode = 'proforma1',
 }) => {
   const cd = data.caseDetails;
-  const isEn = data.language === 'en';
-  const isConsecutive = numberingMode === 'consecutive';
-  const offset = isConsecutive ? 1 : 0;
+  const plan = getDocumentPlan(data, numberingMode);
+  const {
+    isEn,
+    isConsecutive,
+    offset,
+    validAnnexures,
+    paraCount,
+    sheet1Facts,
+    overflowFacts,
+    verificationOnSheet2,
+    petitionStartPage,
+    affidavitPage,
+    hasAdvocate,
+    advocatePage,
+    totalPages,
+    indexRows,
+    currentFilingYear,
+  } = plan;
 
-  const considerationDisplay = cd.totalConsideration || cd.valueOfGoods || cd.considerationAmount;
-  const considerationWordsDisplay =
-    cd.totalConsiderationWords || (considerationDisplay ? convertNumberToIndianWords(considerationDisplay) : undefined);
+  const {
+    considerationDisplay,
+    considerationWordsDisplay,
+    claimedDisplay,
+    claimedWordsDisplay,
+    compDisplay,
+    compWordsDisplay,
+    valueOfGoodsWordsDisplay,
+    litigationWordsDisplay,
+  } = getResolvedAmounts(cd);
 
-  const calcClaimed =
-    parseCurrencyNumber(cd.valueOfGoods) +
-    parseCurrencyNumber(cd.compensationAmount || cd.considerationAmount) +
-    parseCurrencyNumber(cd.litigationAmount);
-  const claimedDisplay = cd.claimedAmount || (calcClaimed > 0 ? formatToIndianCurrency(calcClaimed) : undefined);
-  const claimedWordsDisplay =
-    cd.claimedAmountWords || (claimedDisplay ? convertNumberToIndianWords(claimedDisplay) : undefined);
-
-  const compDisplay = cd.compensationAmount || cd.considerationAmount;
-  const compWordsDisplay = compDisplay ? convertNumberToIndianWords(compDisplay) : undefined;
-
-  const valueOfGoodsWordsDisplay = cd.valueOfGoods ? convertNumberToIndianWords(cd.valueOfGoods) : undefined;
-  const litigationWordsDisplay = cd.litigationAmount ? convertNumberToIndianWords(cd.litigationAmount) : undefined;
-
-  // Filter valid annexures entered by the user
-  const validAnnexures = (data.annexures || []).filter(
-    (a) => (a.title && a.title.trim().length > 0) || (a.annexureNo && a.annexureNo.trim().length > 0)
-  );
-
-  interface IndexRowItem {
-    sNo: number;
-    title: string;
-    description?: string;
-    pageStr: string;
-  }
-
-  const indexRows: IndexRowItem[] = [];
-  let currentSNo = 1;
-
-  if (isConsecutive) {
-    indexRows.push({
-      sNo: currentSNo++,
-      title: isEn ? 'INDEX' : 'अनुक्रमणिका (INDEX)',
-      description: isEn ? 'Tabular list of petition contents with dynamic page references' : 'याचिका की विषय-सूची एवं संबंधित पृष्ठ संख्या',
-      pageStr: '1',
-    });
-  }
-
-  indexRows.push({
-    sNo: currentSNo++,
-    title: isEn
-      ? 'Proforma for Filing Consumer Complaint (Part 1 & 2)'
-      : 'उपभोक्ता परिवाद दाखिल करने हेतु प्रपत्र (भाग 1 व 2)',
-    description: isEn
-      ? 'Commission proforma with statutory declarations & verification'
-      : 'सांविधिक घोषणाओं एवं सत्यापन सहित आयोग प्रपत्र',
-    pageStr: `${1 + offset} – ${2 + offset}`,
-  });
-
-  indexRows.push({
-    sNo: currentSNo++,
-    title: isEn
-      ? 'List of Dates & Events'
-      : 'तारीखों एवं घटनाओं का कालानुक्रमिक विवरण (Dates & Events)',
-    description: isEn
-      ? 'Chronological summary of material dates and occurrences leading to dispute'
-      : 'विवाद से संबंधित प्रमुख घटनाओं एवं तिथियों का कालक्रम',
-    pageStr: `${3 + offset}`,
-  });
-
-  indexRows.push({
-    sNo: currentSNo++,
-    title: isEn
-      ? 'Memo of Parties'
-      : 'पक्षकारों का ज्ञापन (Memo of Parties)',
-    description: isEn
-      ? 'Names, addresses, and official contact details of Complainants & Opposite Parties'
-      : 'परिवादी एवं विपक्षीगण के पूर्ण नाम, पते एवं संपर्क विवरण',
-    pageStr: `${4 + offset}`,
-  });
-
-  // Count and prepare total complaint paragraphs
-  const paragraphs = data.complaintBody
-    ? data.complaintBody.split('\n\n').filter((p) => p.trim().length > 0)
-    : [];
-  const paraCount = paragraphs.length > 0 ? paragraphs.length.toString() : '4';
-
-  const defaultParagraphs = isEn
-    ? [
-        '1. That the Complainant is a consumer within the meaning of Section 2(7) of the Consumer Protection Act, 2019, having paid valuable consideration to the Opposite Parties for goods/services.',
-        '2. That the Opposite Parties committed gross deficiency in service under Section 2(11) and unfair trade practice under Section 2(47) of the Act by failing to honor their contractual obligations.',
-        '3. That the cause of action first arose on dates specified in the List of Dates and Events and the complaint is filed within the limitation period under Section 69.',
-        "4. That this Hon'ble Commission has full territorial and pecuniary jurisdiction to entertain, try, and adjudicate upon the present complaint.",
-      ]
-    : [
-        '1. यह कि परिवादी उपभोक्ता संरक्षण अधिनियम, 2019 की धारा 2(7) के अंतर्गत उपभोक्ता है, जिसने विपक्षीगण को उचित प्रतिफल देकर सेवाएं/सामान प्राप्त किए हैं।',
-        '2. यह कि विपक्षीगण ने परिवाद पत्र में वर्णित संविदात्मक एवं वैधानिक दायित्वों का उल्लंघन करते हुए अधिनियम की धारा 2(11) के तहत सेवा में घोर कमी एवं धारा 2(47) के तहत अनुचित व्यापार व्यवहार किया है।',
-        '3. यह कि वाद कारण की उत्पत्ति तारीखों व घटनाओं की सूची में वर्णित तिथियों पर हुई तथा परिवाद धारा 69 के अंतर्गत विहित 2 वर्ष की सांविधिक परिसीमा के भीतर दायर किया गया है।',
-        '4. यह कि इस माननीय आयोग को प्रस्तुत परिवाद की सुनवाई, विचारण एवं न्यायनिर्णयन करने का पूर्ण प्रादेशिक एवं आर्थिक क्षेत्राधिकार प्राप्त है।',
-      ];
-
-  const factsList = paragraphs.length > 0 ? paragraphs : defaultParagraphs;
-
-  // Calibrate precise A4 vertical printable capacity for Petition
-  // An A4 sheet is 297mm high. With 22mm top + 20mm bottom padding and 12mm footer,
-  // printable content budget is ~230mm.
-  const SHEET_MAX_CONTENT_MM = 228;
-
-  // Exact millimeter height of Sheet 1 fixed sections:
-  const sheet1FixedMm =
-    22 + // Court heading, Case No, Section 35 title
-    24 + Math.min(data.oppositeParties.length, 3) * 14 + // Complainant & OPs
-    (cd.valueOfGoods || cd.compensationAmount || cd.litigationAmount ? 34 : 22) + // Valuation
-    14 + Math.min(validAnnexures.length, 3) * 5 + // Evidence & Annexures
-    16 + // Witnesses in favour of complainant
-    12; // MOST RESPECTFULLY SHOWETH heading
-
-  // Available room on Sheet 1 for facts (keep under 195mm to leave comfortable breathing room)
-  let currentSheet1Mm = sheet1FixedMm;
-  const sheet1Facts: string[] = [];
-  const overflowFacts: string[] = [];
-
-  for (const p of factsList) {
-    // Estimated height of paragraph: ~5mm per line (approx 85 characters per line at 11.5pt) + 4mm gap
-    const pMm = Math.max(12, Math.ceil(p.length / 85) * 5 + 4);
-    if (currentSheet1Mm + pMm <= 195) {
-      sheet1Facts.push(p);
-      currentSheet1Mm += pMm;
-    } else {
-      overflowFacts.push(p);
-    }
-  }
-
-  // Calculate Sheet 2 capacity
-  const overflowFactsMm = overflowFacts.reduce(
-    (sum, p) => sum + Math.max(12, Math.ceil(p.length / 85) * 5 + 4),
-    0
-  );
-
-  const customPrayerLines = data.prayer ? Math.ceil(data.prayer.length / 85) : 0;
-  const prayerMm = customPrayerLines > 0 ? customPrayerLines * 5 + 45 : 98; // Title, claims, kindness, signatures
-  const verificationMm = 74; // Title, text, verified at, signature
-
-  // Does Verification fit cleanly on Sheet 2 alongside overflow facts and Prayer?
-  // We keep Sheet 2 under SHEET_MAX_CONTENT_MM (228mm) so it NEVER overflows onto an extra sheet
-  const verificationOnSheet2 = (overflowFactsMm + prayerMm + verificationMm) <= SHEET_MAX_CONTENT_MM;
-  const petitionSheetsCount = verificationOnSheet2 ? 2 : 3;
-
-  // Consumer Complaint Petition (facts, grounds, prayer & verification flow intact across flexible A4 sheets)
-  const petitionPages = petitionSheetsCount;
-  const petitionStartPage = 5 + offset;
-  const petitionEndPage = petitionStartPage + petitionPages - 1;
-  const petitionPageStr = `${petitionStartPage} – ${petitionEndPage}`;
-
-  indexRows.push({
-    sNo: currentSNo++,
-    title: isEn
-      ? 'Consumer Complaint Petition under Section 35 of CPA, 2019'
-      : 'उपभोक्ता परिवाद पत्र (धारा 35, उपभोक्ता संरक्षण अधिनियम, 2019)',
-    description: isEn
-      ? 'Statement of facts, deficiency in service, prayer clause & verification'
-      : 'तथ्य, सेवा में कमी, अनुचित व्यापार व्यवहार, प्रार्थना एवं सत्यापन',
-    pageStr: petitionPageStr,
-  });
-
-  const hasAdvocate = cd.hasAdvocate === 'Yes' || Boolean(cd.advocateName && cd.advocateName.trim().length > 0);
-  const affidavitPage = petitionEndPage + 1;
-  indexRows.push({
-    sNo: currentSNo++,
-    title: isEn
-      ? 'Affidavit in Support of Complaint'
-      : 'परिवाद के समर्थन में शपथ पत्र (Affidavit in Support)',
-    description: isEn
-      ? 'Deposition sworn on oath before Notary / Oath Commissioner under Rule 14'
-      : 'उपभोक्ता संरक्षण नियमावली के नियम 14 के तहत नोटरीकृत शपथ पत्र',
-    pageStr: `${affidavitPage}`,
-  });
-
-  const advocatePage = hasAdvocate ? affidavitPage + 1 : 0;
-  if (hasAdvocate) {
-    indexRows.push({
-      sNo: currentSNo++,
-      title: isEn
-        ? "Complainant's Advocate Details & Vakalatnama / Authorization Memo"
-        : 'अधिवक्ता विवरण एवं वकालतनामा / प्राधिकार पत्र (Vakalatnama)',
-      description: isEn
-        ? `Power of attorney & authorization memo executed in favour of Adv. ${cd.advocateName || 'Counsel'}`
-        : `अधिवक्ता श्री/सुश्री ${cd.advocateName || 'अधिवक्ता'} के पक्ष में वकालतनामा एवं प्राधिकार पत्र`,
-      pageStr: `${advocatePage}`,
-    });
-  }
-
-  let currentAnnexureStartPage = (hasAdvocate ? advocatePage : affidavitPage) + 1;
-
-  validAnnexures.forEach((ann, idx) => {
-    const pageCount = Math.max(1, parseInt(String(ann.pageCount || 1), 10) || 1);
-    const startPage = currentAnnexureStartPage;
-    const endPage = startPage + pageCount - 1;
-    const pageStr = pageCount === 1 ? `${startPage}` : `${startPage} – ${endPage}`;
-
-    indexRows.push({
-      sNo: currentSNo++,
-      title: `${ann.annexureNo || (isEn ? `Annexure-${idx + 1}` : `संलग्नक-${idx + 1}`)}: ${ann.title ? ann.title : (isEn ? 'Supporting Document / Evidence' : 'साक्ष्य / दस्तावेज')}`,
-      description: isEn
-        ? `Attested True Copy (${pageCount} ${pageCount === 1 ? 'Page' : 'Pages'})`
-        : `सत्यापित सत्य प्रतिलिपि (${pageCount} ${pageCount === 1 ? 'पृष्ठ' : 'पृष्ठ'})`,
-      pageStr,
-    });
-
-    currentAnnexureStartPage = endPage + 1;
-  });
-
-  const totalAnnexurePages = validAnnexures.reduce(
-    (acc, ann) => acc + (Math.max(1, parseInt(String(ann.pageCount || 1), 10) || 1)),
-    0
-  );
-  const totalPages = (hasAdvocate ? advocatePage : affidavitPage) + totalAnnexurePages;
-
-  const currentFilingYear =
-    cd.complaintYear && cd.complaintYear.trim().length === 4 && Number(cd.complaintYear) >= 2024
-      ? cd.complaintYear.trim()
-      : new Date().getFullYear().toString();
+  const resolvedPrayer = getResolvedPrayer(data, isEn);
+  const resolvedAffidavit = getResolvedAffidavit(data, isEn, paraCount);
+  const resolvedWitnesses = getResolvedWitnesses(data, isEn);
+  const vk = getVakalatnamaData(data, isEn, currentFilingYear);
 
   const primaryComplainant = data.complainants[0] || {
     name: '',
@@ -342,82 +95,9 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
     return <span>{'_'.repeat(blankCount)}</span>;
   };
 
-  const MONTH_NAMES_EN = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
-
-  const MONTH_NAMES_HI = [
-    'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
-    'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'
-  ];
-
-  // Helper to format date parts
-  const parseDate = (dStr?: string) => {
-    if (!dStr || !dStr.trim()) return { day: '____', month: '________________', year: '____' };
-    const trimmed = dStr.trim();
-    const months = isEn ? MONTH_NAMES_EN : MONTH_NAMES_HI;
-
-    // Check DD/MM/YYYY
-    if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(trimmed)) {
-      const [d, m, y] = trimmed.split(/[\/\-]/).map(Number);
-      const monthName = months[m - 1] || String(m);
-      return { day: String(d), month: monthName, year: String(y) };
-    }
-
-    // Check YYYY-MM-DD
-    if (/^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}$/.test(trimmed)) {
-      const [y, m, d] = trimmed.split(/[\/\-]/).map(Number);
-      const monthName = months[m - 1] || String(m);
-      return { day: String(d), month: monthName, year: String(y) };
-    }
-
-    const dateObj = new Date(trimmed);
-    if (!isNaN(dateObj.getTime())) {
-      const day = dateObj.getDate().toString();
-      const month = isEn ? dateObj.toLocaleString('en-US', { month: 'long' }) : months[dateObj.getMonth()];
-      const year = dateObj.getFullYear().toString();
-      return { day, month, year };
-    }
-
-    return { day: trimmed, month: '', year: '' };
-  };
-
-  const verDate = parseDate(data.verificationDate);
-  const affDate = parseDate(data.affidavitDate);
-
-  const getLimitationDelayText = () => {
-    const raw = (cd.limitationDelay || '').trim();
-    const isDelay = cd.hasDelay === 'Yes' || (raw && !raw.toLowerCase().includes('no delay') && !raw.includes('कोई विलंब नहीं') && !raw.includes('वैधानिक परिसीमा'));
-
-    if (!isDelay) {
-      return isEn
-        ? 'No delay. The complaint is filed within the statutory limitation period of 2 years under Section 69 of the Consumer Protection Act, 2019.'
-        : 'कोई विलंब नहीं। परिवाद उपभोक्ता संरक्षण अधिनियम, 2019 की धारा 69 के तहत 2 वर्ष की सांविधिक परिसीमा के भीतर दायर है।';
-    }
-
-    if (isEn) {
-      if (cd.delayDays) {
-        return `Yes, delay of ${cd.delayDays} days. Application for condonation of delay under Section 69(2) is annexed.`;
-      }
-      if (raw && !/[\u0900-\u097F]/.test(raw)) {
-        return raw;
-      }
-      return 'Yes, delay occurred. Application for condonation of delay under Section 69(2) is annexed.';
-    } else {
-      if (cd.delayDays) {
-        return `हाँ, ${cd.delayDays} दिन का विलंब। धारा 69(2) के तहत विलंब माफी का आवेदन संलग्न है।`;
-      }
-      if (raw && /[\u0900-\u097F]/.test(raw)) {
-        return raw;
-      }
-      return 'हाँ, विलंब हुआ है। धारा 69(2) के तहत विलंब माफी का आवेदन संलग्न है।';
-    }
-  };
-
-  // Slicing Annexures for backward compatibility
-  const annexuresPage5 = validAnnexures.slice(0, 4);
-  const annexuresPage6 = validAnnexures.slice(4);
+  const verDate = parseLegalDateParts(data.verificationDate, isEn);
+  const affDate = parseLegalDateParts(data.affidavitDate, isEn);
+  const limitationDelayText = getLimitationDelayText(cd, isEn);
 
   return (
     <div className="flex flex-col items-center">
@@ -511,7 +191,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
             <div className="text-center space-y-1">
               <div className="font-mono text-slate-600 mb-1">...................................................</div>
               <div>({fill(primaryComplainant.name, 25)})</div>
-              {cd.hasAdvocate === 'Yes' || (!cd.hasAdvocate && cd.advocateName) ? (
+              {hasAdvocate ? (
                 <>
                   <div className="font-semibold text-[10.5pt]">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
                   <div className="font-bold text-[11pt] mt-1">{fill(cd.advocateName, 25)}</div>
@@ -713,7 +393,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                     : 'वाद कारण की तिथि से परिसीमा अवधि (2 वर्ष) की गणना में विलंब (यदि कोई हो)।'}
                 </td>
                 <td className="w-1/2">
-                  {getLimitationDelayText()}
+                  {limitationDelayText}
                 </td>
               </tr>
             </tbody>
@@ -793,13 +473,16 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                     : 'परिवादी के अधिवक्ता का नाम, पता, दूरभाष / मोबाइल नंबर एवं ई-मेल पता।'}
                 </td>
                 <td className="w-1/2">
-                  {cd.hasAdvocate === 'No' || (!cd.hasAdvocate && !cd.advocateName) ? (
+                  {!hasAdvocate ? (
                     <div className="font-semibold text-slate-800">
                       {isEn ? 'N/A (Filed in Person — No Advocate engaged)' : 'लागू नहीं (व्यक्तिगत रूप से परिवादी द्वारा दायर — बिना अधिवक्ता)'}
                     </div>
                   ) : (
                     <>
                       <div className="font-semibold">{cd.advocateName || fill(undefined, 25)}</div>
+                      {cd.advocateEnrolmentNo && (
+                        <div className="text-[10pt] mt-0.5">{isEn ? 'Enrolment No.: ' : 'नामांकन सं.: '}{cd.advocateEnrolmentNo}</div>
+                      )}
                       <div className="text-[10pt] mt-1">{cd.advocateAddress || (isEn ? 'Advocate, District Court' : 'अधिवक्ता, जिला न्यायालय')}</div>
                       {(cd.advocatePhone || cd.advocateEmail) && (
                         <div className="text-[10pt] mt-1">
@@ -890,41 +573,48 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
           </div>
 
           <table className="legal-table mt-4">
+            <thead>
+              <tr className="bg-slate-50 font-bold">
+                <th className="w-14 text-center">{isEn ? 'S.No.' : 'क्र.सं.'}</th>
+                <th className="text-left">{isEn ? 'Particulars / Description of Event' : 'घटना का विवरण'}</th>
+                <th className="w-36 text-center">{isEn ? 'Date' : 'दिनांक'}</th>
+              </tr>
+            </thead>
             <tbody>
               {data.events.map((evt, idx) => (
                 <tr key={idx}>
-                  <td className="w-12 text-center font-bold">{idx + 1}.</td>
+                  <td className="w-14 text-center font-bold">{idx + 1}.</td>
                   <td className="font-normal">{evt.description || fill(undefined, 30)}</td>
-                  <td className="w-40 font-semibold text-center">{evt.date || fill(undefined, 10)}</td>
+                  <td className="w-36 font-semibold text-center">{evt.date || fill(undefined, 10)}</td>
                 </tr>
               ))}
               {data.events.length === 0 && (
                 <>
                   <tr>
-                    <td className="w-12 text-center">1.</td>
+                    <td className="w-14 text-center">1.</td>
                     <td>{isEn ? 'Event description / Commencement date' : 'घटना का विवरण / आरंभ तिथि'}</td>
-                    <td className="w-40"></td>
+                    <td className="w-36"></td>
                   </tr>
                   <tr>
-                    <td className="w-12 text-center">2.</td>
+                    <td className="w-14 text-center">2.</td>
                     <td>{isEn ? 'Date on which grievance / cause of action arose' : 'विवाद / वाद कारण उत्पन्न होने की तिथि'}</td>
-                    <td className="w-40"></td>
+                    <td className="w-36"></td>
                   </tr>
                   <tr>
-                    <td className="w-12 text-center">3.</td>
+                    <td className="w-14 text-center">3.</td>
                     <td>{isEn ? 'Legal notice / communication date' : 'कानूनी नोटिस / पत्राचार की तिथि'}</td>
-                    <td className="w-40"></td>
+                    <td className="w-36"></td>
                   </tr>
                 </>
               )}
             </tbody>
           </table>
 
-          <div className="mt-32 text-right">
+          <div className="mt-24 text-right">
             <div className="inline-block text-center mr-4">
               <div className="font-mono text-slate-600 mb-1">.................................</div>
               <div className="font-bold text-[12pt]">
-                {cd.hasAdvocate === 'Yes' || (!cd.hasAdvocate && cd.advocateName)
+                {hasAdvocate
                   ? (isEn ? 'Signature of Advocate' : 'हस्ताक्षर अधिवक्ता')
                   : (isEn ? 'Signature of Complainant' : 'हस्ताक्षर परिवादी')}
               </div>
@@ -1007,8 +697,12 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
             ))}
           </div>
 
+          <div className="text-center font-bold text-[12pt] my-6">
+            {isEn ? 'VERSUS' : 'बनाम (VERSUS)'}
+          </div>
+
           {/* Opposite parties list */}
-          <div className="mt-10 space-y-6">
+          <div className="space-y-6">
             {data.oppositeParties.map((op, i) => (
               <div key={i} className="text-[12pt] leading-relaxed">
                 <div className="font-semibold">
@@ -1118,7 +812,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                   )}
                   {(cd.considerationAmount || cd.compensationAmount) && (
                     <div>
-                      <span className="font-semibold">{isEn ? '(b) Consideration Amount: ' : '(b) प्रतिफल राशि / क्षतिपूर्ति: '}</span>
+                      <span className="font-semibold">{isEn ? '(b) Compensation Claimed: ' : '(b) क्षतिपूर्ति / प्रतिफल राशि: '}</span>
                       {isEn ? 'Rs. ' : 'रु. '}{compDisplay}/- ({isEn ? 'Rupees ' : 'अक्षरे '}{compWordsDisplay}{isEn ? ' only' : ' रुपये मात्र'})
                     </div>
                   )}
@@ -1157,8 +851,9 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                 {isEn ? 'WITNESSES IN FAVOUR OF THE COMPLAINANT:-' : 'परिवादी के पक्ष में गवाह (WITNESSES IN FAVOUR OF THE COMPLAINANT):-'}
               </div>
               <div className="mt-1 pl-4 space-y-0.5 font-semibold">
-                <div>{isEn ? 'The Complainant herself/himself.' : 'परिवादी स्वयं।'}</div>
-                <div>{isEn ? 'Other independent witness(es), if any.' : 'अन्य स्वतंत्र गवाह, यदि कोई हो।'}</div>
+                {resolvedWitnesses.map((w, idx) => (
+                  <div key={idx}>{idx + 1}. {w}</div>
+                ))}
               </div>
             </div>
 
@@ -1223,79 +918,20 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                   : "अतः माननीय जिला उपभोक्ता विवाद प्रतितोष आयोग से सादर सविनय प्रार्थना है कि न्यायहित में कृपापूर्वक निम्न आदेश पारित करने की कृपा की जाए:"}
               </div>
 
-              {(() => {
-                const rawPrayer = (data.prayer || '').trim();
-                const hasHindi = /[\u0900-\u097F]/.test(rawPrayer);
-                const hasEnglish = /[A-Za-z]/.test(rawPrayer);
-                const goodsVal = cd.valueOfGoods || cd.totalConsideration || cd.considerationAmount || data.prayerClaims?.claimAmount || '—';
-                const goodsValWords = goodsVal && goodsVal !== '—' ? convertNumberToIndianWords(goodsVal) : '';
-
-                // If user wrote custom text in the matching language, display it
-                if (isEn && rawPrayer.length > 0 && !hasHindi && hasEnglish) {
-                  return (
-                    <div className="mt-2 text-[11pt] text-justify leading-relaxed whitespace-pre-line">
-                      {rawPrayer}
+              {resolvedPrayer.isCustomText ? (
+                <div className="mt-2 text-[11pt] text-justify leading-relaxed whitespace-pre-line">
+                  {resolvedPrayer.customText}
+                </div>
+              ) : (
+                <div className="mt-2 space-y-2 text-[11pt] text-justify leading-relaxed">
+                  {resolvedPrayer.clauses.map((clauseText, idx) => (
+                    <div key={idx} className="pl-2">
+                      <span className="font-bold">({toRoman(idx + 1)}) </span>
+                      {clauseText}
                     </div>
-                  );
-                }
-                if (!isEn && rawPrayer.length > 0 && hasHindi) {
-                  return (
-                    <div className="mt-2 text-[11pt] text-justify leading-relaxed whitespace-pre-line">
-                      {rawPrayer}
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="mt-2 space-y-2 text-[11pt] text-justify leading-relaxed">
-                    {isEn ? (
-                      <>
-                        <div className="pl-2">
-                          <span className="font-bold">(i) </span>
-                          Direct the Opposite Parties, jointly and severally, to refund / pay to the Complainant the value / cost of goods or services of Rs. {fill(goodsVal, 12)}/- {goodsValWords ? `(Rupees ${goodsValWords} only)` : ''}, together with interest @ {fill(data.prayerClaims?.interestRate || cd.interestRate, 4)}% per annum from {fill(data.prayerClaims?.interestFromDate || cd.interestFromDate || cd.dateOfCauseOfAction || 'filing of this complaint', 12)}, till the date of actual realization.
-                        </div>
-
-                        <div className="pl-2">
-                          <span className="font-bold">(ii) </span>
-                          Direct the Opposite Parties, jointly and severally, to pay a sum of Rs. {fill(data.prayerClaims?.compensationAmount || cd.considerationAmount || cd.compensationAmount || '4,50,000', 12)}/- (Rupees {fill(data.prayerClaims?.compensationAmountWords || (cd.considerationAmount ? convertNumberToIndianWords(cd.considerationAmount) : 'Four Lakh Fifty Thousand'), 20)} only) to the complainant as compensation for the immense mental agony, physical harassment, financial hardship and emotional trauma suffered due to deficiency in service and unfair trade practice, together with interest @ {fill(data.prayerClaims?.interestRate || cd.interestRate, 4)}% per annum from the date of filing of this complaint, till the date of actual payment.
-                        </div>
-
-                        <div className="pl-2">
-                          <span className="font-bold">(iii) </span>
-                          Direct the Opposite Parties to pay Rs. {fill(data.prayerClaims?.litigationCosts || cd.litigationAmount || '50,000', 10)}/- (Rupees {fill(data.prayerClaims?.litigationCostsWords || (cd.litigationAmount ? convertNumberToIndianWords(cd.litigationAmount) : 'Fifty Thousand'), 20)} only) towards litigation expenses and incidental costs incurred by the complainant.
-                        </div>
-
-                        <div className="pl-2">
-                          <span className="font-bold">(iv) </span>
-                          Pass any other or further order(s), direction(s) or relief(s) as this Hon&apos;ble Commission may deem fit and proper in the facts and circumstances of the case.
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="pl-2">
-                          <span className="font-bold">(i) </span>
-                          यह कि विपक्षीगण को संयुक्त एवं पृथक रूप से निर्देश दिया जाए कि वे परिवादी को माल का मूल्य / क्रय प्रतिफल राशि रु. {fill(goodsVal, 12)}/- {goodsValWords ? `(अक्षरे ${goodsValWords} रुपये मात्र)` : ''}, ब्याज सहित @ {fill(data.prayerClaims?.interestRate || cd.interestRate, 4)}% प्रति वर्ष की दर से {fill(data.prayerClaims?.interestFromDate || cd.interestFromDate || cd.dateOfCauseOfAction || 'वाद कारण की तिथि', 15)} से वास्तविक भुगतान होने तक अदा करें।
-                        </div>
-
-                        <div className="pl-2">
-                          <span className="font-bold">(ii) </span>
-                          यह कि विपक्षीगण को परिवादी को सेवा में गंभीर कमी एवं अनुचित व्यापार व्यवहार के कारण हुई भारी मानसिक संताप, शारीरिक प्रताड़ना एवं आर्थिक क्षति के हर्जाने / मुआवजे के रूप में रु. {fill(data.prayerClaims?.compensationAmount || cd.considerationAmount || cd.compensationAmount || '4,50,000', 12)}/- (अक्षरे {fill(data.prayerClaims?.compensationAmountWords || (cd.considerationAmount ? convertNumberToIndianWords(cd.considerationAmount) : 'चार लाख पचास हजार'), 20)} रुपये मात्र) का भुगतान वास्तविक भुगतान तक करने का आदेश दिया जाए।
-                        </div>
-
-                        <div className="pl-2">
-                          <span className="font-bold">(iii) </span>
-                          यह कि विपक्षीगण को परिवादी द्वारा परिवाद दाखिल करने में हुए वाद व्यय एवं कानूनी खर्च हेतु रु. {fill(data.prayerClaims?.litigationCosts || cd.litigationAmount || '50,000', 10)}/- (अक्षरे {fill(data.prayerClaims?.litigationCostsWords || (cd.litigationAmount ? convertNumberToIndianWords(cd.litigationAmount) : 'पचास हजार'), 20)} रुपये मात्र) अदा करने का निर्देश दिया जाए।
-                        </div>
-
-                        <div className="pl-2">
-                          <span className="font-bold">(iv) </span>
-                          यह कि अन्य कोई भी अनुतोष, आदेश अथवा निर्देश जो माननीय आयोग मामले के तथ्यों एवं परिस्थितियों के आलोक में उचित एवं न्यायसंगत समझे, परिवादी के पक्ष में पारित करने की कृपा की जाए।
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })()}
+                  ))}
+                </div>
+              )}
 
               <div className="mt-3.5 font-bold text-center text-[11.5pt] tracking-wide petition-avoid-break">
                 {isEn ? (
@@ -1319,7 +955,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
 
                 <div className="text-center space-y-0.5">
                   <div>({fill(primaryComplainant.name, 25)})</div>
-                  {cd.hasAdvocate === 'Yes' || (!cd.hasAdvocate && cd.advocateName) ? (
+                  {hasAdvocate ? (
                     <>
                       <div className="font-semibold">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
                       <div className="mt-1.5">{fill(cd.advocateName, 25)}</div>
@@ -1361,7 +997,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                   <div className="text-center space-y-0.5">
                     <div className="font-bold">{isEn ? 'Complainant' : 'परिवादी'}</div>
                     <div className="my-1">({fill(primaryComplainant.name, 25)})</div>
-                    {cd.hasAdvocate === 'Yes' || (!cd.hasAdvocate && cd.advocateName) ? (
+                    {hasAdvocate ? (
                       <>
                         <div className="font-semibold">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
                         <div className="mt-1.5">{fill(cd.advocateName, 25)}</div>
@@ -1415,7 +1051,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
               <div className="text-center space-y-0.5">
                 <div className="font-bold">{isEn ? 'Complainant' : 'परिवादी'}</div>
                 <div className="my-1">({fill(primaryComplainant.name, 25)})</div>
-                {cd.hasAdvocate === 'Yes' || (!cd.hasAdvocate && cd.advocateName) ? (
+                {hasAdvocate ? (
                   <>
                     <div className="font-semibold">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
                     <div className="mt-1.5">{fill(cd.advocateName, 25)}</div>
@@ -1435,7 +1071,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
       )}
 
       {/* ================= AFFIDAVIT ================= */}
-      {(!pageFilter || pageFilter === 9 || pageFilter === 'affidavit' || pageFilter === (affidavitPage - offset)) && (
+      {(!pageFilter || pageFilter === 9 || pageFilter === 'affidavit' || (verificationOnSheet2 && pageFilter === (affidavitPage - offset))) && (
         <div className="legal-a4-sheet" id="legal-page-affidavit">
           <div className="text-center font-bold text-[12.5pt] leading-snug">
             <div>{isEn ? 'IN THE COURT OF THE LEARNED PRESIDENT AND MEMBER' : 'समक्ष माननीय अध्यक्ष एवं सदस्यगण का न्यायालय'}</div>
@@ -1482,82 +1118,20 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
             )}
           </div>
 
-          {(() => {
-            const rawAffidavit = (data.affidavit || '').trim();
-            const hasHindi = /[\u0900-\u097F]/.test(rawAffidavit);
-            const hasEnglish = /[A-Za-z]/.test(rawAffidavit);
-
-            // If in English mode, check if text is clean English custom text
-            if (isEn && rawAffidavit.length > 0 && !hasHindi && hasEnglish) {
-              return (
-                <div className="mt-4 text-[12pt] text-justify leading-relaxed whitespace-pre-line">
-                  {rawAffidavit}
+          {resolvedAffidavit.isCustomText ? (
+            <div className="mt-4 text-[12pt] text-justify leading-relaxed whitespace-pre-line">
+              {resolvedAffidavit.customText}
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3 text-[12pt] text-justify leading-relaxed">
+              {resolvedAffidavit.clauses.map((clauseText, idx) => (
+                <div key={idx}>
+                  <span className="font-bold">{idx + 1}. </span>
+                  {clauseText}
                 </div>
-              );
-            }
-
-            // If in Hindi mode, check if text is clean Hindi custom text
-            if (!isEn && rawAffidavit.length > 0 && hasHindi) {
-              return (
-                <div className="mt-4 text-[12pt] text-justify leading-relaxed whitespace-pre-line">
-                  {rawAffidavit}
-                </div>
-              );
-            }
-
-            // Standard Statutory Clauses in matching language
-            return (
-              <div className="mt-4 space-y-3 text-[12pt] text-justify leading-relaxed">
-                {isEn ? (
-                  <>
-                    <div>
-                      <span className="font-bold">1. </span>
-                      That I am the complainant in the accompanying consumer complaint and, being fully acquainted with the facts and circumstances of the case, I am competent to swear this affidavit.
-                    </div>
-                    <div>
-                      <span className="font-bold">2. </span>
-                      That I have read and understood the contents of the accompanying consumer complaint, and the statements made in paragraphs 1 to {paraCount} thereof are true and correct to my personal knowledge, information and belief.
-                    </div>
-                    <div>
-                      <span className="font-bold">3. </span>
-                      That all the annexures annexed with the accompanying complaint are true Xerox copies of their respective originals and are relied upon in support of the present complaint.
-                    </div>
-                    <div>
-                      <span className="font-bold">4. </span>
-                      That the statements made in the accompanying complaint are true and correct, and nothing material has been concealed or suppressed therefrom.
-                    </div>
-                    <div>
-                      <span className="font-bold">5. </span>
-                      That this affidavit is being sworn for the purpose of supporting the accompanying consumer complaint and the documents annexed thereto before this Hon&apos;ble Commission.
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <span className="font-bold">1. </span>
-                      यह कि मैं संलग्न उपभोक्ता परिवाद का परिवादी/शपथकर्ता हूँ तथा मामले के तथ्यों एवं परिस्थितियों से पूर्णतः भली-भांति अवगत होने के कारण यह शपथ पत्र प्रस्तुत करने हेतु पूर्णतः सक्षम हूँ।
-                    </div>
-                    <div>
-                      <span className="font-bold">2. </span>
-                      यह कि मैंने संलग्न परिवाद पत्र की विषय-वस्तु को भली-भांति पढ़ व समझ लिया है, तथा इसके प्रस्तर 1 से {paraCount} में वर्णित समस्त कथन मेरे निजी ज्ञान, विश्वास एवं अभिलेखों के अनुसार सत्य व सही हैं।
-                    </div>
-                    <div>
-                      <span className="font-bold">3. </span>
-                      यह कि संलग्न परिवाद पत्र के साथ प्रस्तुत किए गए समस्त संलग्नक (Annexures) अपने-अपने मूल दस्तावेजों की सत्य छायाप्रतियां हैं, जिन पर इस परिवाद के समर्थन में भरोसा किया गया है।
-                    </div>
-                    <div>
-                      <span className="font-bold">4. </span>
-                      यह कि संलग्न परिवाद पत्र में किया गया प्रत्येक कथन सत्य व सही है तथा इसमें किसी भी सारवान तथ्य को छिपाया अथवा दबाया नहीं गया है।
-                    </div>
-                    <div>
-                      <span className="font-bold">5. </span>
-                      यह कि यह शपथ पत्र इस माननीय आयोग के समक्ष संलग्न उपभोक्ता परिवाद एवं साक्ष्य दस्तावेजों के समर्थन हेतु प्रस्तुत किया जा रहा है।
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })()}
+              ))}
+            </div>
+          )}
 
           <div className="mt-6 text-[12pt]">
             {isEn
@@ -1569,7 +1143,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
             <div>
               <div className="font-semibold mb-1">{isEn ? 'Identified by:' : 'पहचानकर्ता:'}</div>
               <div className="border-b border-black w-48 mb-1">
-                {cd.advocateName ? <span className="font-semibold">{cd.advocateName}</span> : ''}
+                {hasAdvocate && cd.advocateName ? <span className="font-semibold">{cd.advocateName}</span> : ''}
               </div>
               <div className="font-bold">{isEn ? 'Advocate' : 'अधिवक्ता'}</div>
             </div>
@@ -1580,133 +1154,257 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
             </div>
           </div>
           <div className="text-right text-[10pt] text-slate-500 mt-14">
-            {isConsecutive
-              ? (isEn ? `Page ${affidavitPage} of ${totalPages}` : `पृष्ठ ${affidavitPage} / ${totalPages}`)
-              : (isEn ? `Page ${affidavitPage} of ${totalPages}` : `पृष्ठ ${affidavitPage} / ${totalPages}`)}
+            {isEn ? `Page ${affidavitPage} of ${totalPages}` : `पृष्ठ ${affidavitPage} / ${totalPages}`}
           </div>
         </div>
       )}
 
-      {/* ================= COMPLAINANT'S ADVOCATE DETAILS & VAKALATNAMA SHEET ================= */}
+      {/* ================= VAKALATNAMA (AT THE END — IF FILLED BY CUSTOMER) ================= */}
       {hasAdvocate && (!pageFilter ||
         pageFilter === 'advocate' ||
         pageFilter === advocatePage ||
         pageFilter === (advocatePage - offset)) && (
-        <div className="legal-a4-sheet flex flex-col justify-between" id="legal-page-advocate">
+        <div
+          className="legal-a4-sheet flex flex-col justify-between"
+          id="legal-page-advocate"
+          style={{ padding: '14mm 16mm 12mm 20mm' }}
+        >
           <div>
-            <div className="text-center font-bold tracking-wide text-[13pt] uppercase mb-1">
-              {cd.commissionName || (isEn ? 'DISTRICT CONSUMER DISPUTES REDRESSAL COMMISSION' : 'जिला उपभोक्ता विवाद प्रतितोष आयोग')}
-            </div>
-            <div className="text-center text-[11.5pt] font-semibold mb-2">
-              {cd.commissionPlace || primaryComplainant.district || '________________________'}
+            {/* Top Header Row: Title & Welfare Stamp Box */}
+            <div className="relative flex items-start justify-center mb-2 min-h-[44px]">
+              <div className="text-center pt-1">
+                <h1 className="font-bold text-[15.5pt] uppercase tracking-[0.22em] text-black leading-none">
+                  {isEn ? 'V A K A L A T N A M A' : 'वकालतनामा (VAKALATNAMA)'}
+                </h1>
+              </div>
+              <div className="absolute right-0 top-0 border border-dashed border-slate-500 px-3 py-1.5 text-center text-[8pt] leading-tight text-slate-600 w-[108px]">
+                <div>{isEn ? 'Paste Welfare' : 'कल्याण स्टाम्प'}</div>
+                <div>{isEn ? 'Stamp Here' : 'यहाँ चिपकाएं'}</div>
+              </div>
             </div>
 
-            <div className="text-center font-bold text-[11pt] mb-3">
-              {isEn ? (
-                <>CONSUMER COMPLAINT NO. {cd.complaintNo ? <span className="underline font-bold">{cd.complaintNo}</span> : '................................'} OF {currentFilingYear}</>
+            {/* Commission Header */}
+            <div className="text-center font-bold text-[10.5pt] leading-snug mb-1.5">
+              {vk.commissionLevel ? (
+                <>
+                  <div>
+                    {isEn ? "BEFORE THE HON'BLE " : 'समक्ष माननीय '}
+                    <span className="underline px-2">{vk.commissionLevel}</span>
+                  </div>
+                  <div>
+                    {isEn ? 'CONSUMER DISPUTES REDRESSAL COMMISSION, AT ' : 'उपभोक्ता विवाद प्रतितोष आयोग, स्थान '}
+                    <span className="underline px-2">{vk.commissionPlace || '________________'}</span>
+                  </div>
+                </>
               ) : (
-                <>उपभोक्ता परिवाद वाद संख्या: {cd.complaintNo ? <span className="underline font-bold">{cd.complaintNo}</span> : '................................'} वर्ष {currentFilingYear}</>
+                <>
+                  <div>
+                    {isEn ? "BEFORE THE HON'BLE " : 'समक्ष माननीय '}
+                    <span className="underline px-1">{vk.customCommissionName}</span>
+                  </div>
+                  <div>
+                    {isEn ? 'AT ' : 'स्थान '}
+                    <span className="underline px-2">{vk.commissionPlace || '________________'}</span>
+                  </div>
+                </>
               )}
             </div>
 
-            {/* Cause Title */}
-            <div className="border-t border-b border-black py-2 mb-3 text-[10.5pt]">
-              <div className="flex justify-between items-baseline">
-                <div className="font-semibold">
-                  {primaryComplainant.name || '________________________'}
-                  {data.complainants.length > 1 ? (isEn ? ` & ${data.complainants.length - 1} Others` : ` एवं ${data.complainants.length - 1} अन्य`) : ''}
+            {/* Case Number */}
+            <div className="text-center text-[9.5pt] font-bold mb-2.5">
+              {isEn ? (
+                <>
+                  Consumer Complaint / Appeal / Revision Petition No.:{' '}
+                  <span className="underline px-2 font-normal">{vk.complaintNo || '____________'}</span>{' '}
+                  of 20<span className="underline px-1 font-normal">{vk.yearShort}</span>
+                </>
+              ) : (
+                <>
+                  उपभोक्ता परिवाद / अपील / पुनरीक्षण संख्या:{' '}
+                  <span className="underline px-2 font-normal">{vk.complaintNo || '____________'}</span>{' '}
+                  वर्ष 20<span className="underline px-1 font-normal">{vk.yearShort}</span>
+                </>
+              )}
+            </div>
+
+            {/* Complainant Party Block */}
+            <div className="text-[9.5pt] leading-snug space-y-0.5">
+              <div className="font-bold underline">{vk.complainantNames || '________________________________________'}</div>
+              <div>{isEn ? 'S/o, D/o, W/o / Represented by:' : 'पुत्र / पुत्री / पत्नी / अधिकृत प्रतिनिधि:'}</div>
+              <div className="underline">{vk.relationDisplay || '________________________________________________'}</div>
+              <div className="flex justify-between items-end gap-2">
+                <div className="flex-1 min-w-0">
+                  <div>{isEn ? 'Residing at / Office at:' : 'निवासी / कार्यालय का पता:'}</div>
+                  <div className="underline break-words">{vk.complainantAddress || '________________________________________________'}</div>
                 </div>
-                <div className="font-bold whitespace-nowrap">{isEn ? '... COMPLAINANT(S)' : '... परिवादी'}</div>
-              </div>
-              <div className="text-center font-bold text-[10pt] my-0.5">
-                {isEn ? 'VERSUS' : 'बनाम'}
-              </div>
-              <div className="flex justify-between items-baseline">
-                <div className="font-semibold">
-                  {primaryOp.name || '________________________'}{opSuffix(data.oppositeParties, isEn)}
+                <div className="font-bold whitespace-nowrap shrink-0 text-[9pt]">
+                  {isEn ? '... Complainant(s) / Appellant(s) / Petitioner(s)' : '... परिवादी / अपीलार्थी / याची'}
                 </div>
-                <div className="font-bold whitespace-nowrap">{isEn ? '... OPPOSITE PARTY/PARTIES' : '... विपक्षीगण'}</div>
               </div>
             </div>
 
-            <div className="text-center font-bold text-[12pt] uppercase underline tracking-wider my-3">
-              {isEn ? 'MEMO OF ADVOCATE DETAILS & VAKALATNAMA' : 'अधिवक्ता विवरण एवं वकालतनामा (VAKALATNAMA)'}
+            <div className="text-center font-bold text-[10pt] my-1.5">
+              {isEn ? '— VERSUS —' : '— बनाम (VERSUS) —'}
             </div>
 
-            {/* Advocate Details Table */}
-            <table className="legal-table w-full mb-4">
+            {/* Opposite Party Block */}
+            <div className="text-[9.5pt] leading-snug space-y-0.5 mb-2">
+              <div className="font-bold underline">{vk.opNames || '________________________________________'}</div>
+              <div className="flex justify-between items-end gap-2">
+                <div className="flex-1 min-w-0">
+                  <div>{isEn ? 'Residing at / Registered Office at:' : 'निवासी / पंजीकृत कार्यालय का पता:'}</div>
+                  <div className="underline break-words">{vk.opAddress || '________________________________________________'}</div>
+                </div>
+                <div className="font-bold whitespace-nowrap shrink-0 text-[9pt]">
+                  {isEn ? '... Opposite Party(ies) / Respondent(s)' : '... विपक्षीगण / प्रत्यर्थीगण'}
+                </div>
+              </div>
+            </div>
+
+            {/* Know All Men By These Presents */}
+            <div className="text-[9.5pt] text-justify leading-snug mb-1.5">
+              {isEn ? (
+                <>
+                  <strong>KNOW ALL MEN BY THESE PRESENTS</strong> that I/We,{' '}
+                  <span className="underline font-semibold">{vk.complainantNames || '________________________'}</span>, the undersigned{' '}
+                  <span className="underline font-semibold">{vk.clientCapacity}(s)</span> in the above-noted matter, do hereby nominate, constitute, and appoint:
+                </>
+              ) : (
+                <>
+                  <strong>सर्वसाधारण को इस विलेख द्वारा सूचित किया जाता है</strong> कि मैं/हम,{' '}
+                  <span className="underline font-semibold">{vk.complainantNames || '________________________'}</span>, उपरोक्त मामले में अधोहस्ताक्षरी{' '}
+                  <span className="underline font-semibold">{vk.clientCapacity}</span>, एतद्द्वारा नियुक्त, मनोनीत एवं अधिकृत करता/करती हूँ:
+                </>
+              )}
+            </div>
+
+            {/* Highlighted Left-Bordered Advocate Box */}
+            <div className="border-l-[3px] border-black bg-slate-50/70 pl-3 pr-2 py-1.5 my-1.5 text-[9.5pt] leading-snug space-y-0.5">
+              <div>
+                <strong>{isEn ? 'Advocate(s): ' : 'अधिवक्ता: '}</strong>
+                <span className="underline font-semibold">{vk.advocateName || '____________________________________'}</span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-0.5">
+                <div>
+                  <strong>{isEn ? 'Enrolment No.: ' : 'नामांकन सं.: '}</strong>
+                  <span className="underline">{vk.advocateEnrolmentNo || '____________________'}</span>
+                </div>
+                <div>
+                  <strong>{isEn ? 'Mobile / Email: ' : 'मोबाइल / ईमेल: '}</strong>
+                  <span className="underline">{vk.advocateContact || '________________________'}</span>
+                </div>
+              </div>
+              <div>
+                <strong>{isEn ? 'Chamber / Office Address: ' : 'चैंबर / कार्यालय पता: '}</strong>
+                <span className="underline">{vk.advocateAddress || '________________________________________'}</span>
+              </div>
+            </div>
+
+            {/* Continuation Preamble */}
+            <div className="text-[9.5pt] text-justify leading-snug mb-1.5">
+              {isEn
+                ? '(hereinafter called the "Advocate(s)") to be my/our true and lawful Advocate(s) in the aforesaid matter before the Hon\'ble Consumer Disputes Redressal Commission and in all proceedings incidental or supplemental thereto, including execution, review, or interim applications, and hereby authorize the said Advocate(s) jointly and severally to do all or any of the following acts, deeds, and things on my/our behalf:'
+                : '(जिन्हें इसमें आगे "अधिवक्ता" कहा गया है) को माननीय उपभोक्ता विवाद प्रतितोष आयोग के समक्ष उपरोक्त मामले तथा उससे संबंधित समस्त आनुषंगिक अथवा पूरक कार्यवाहियों, जिनमें निष्पादन (Execution), पुनर्विलोकन (Review) अथवा अंतरिम आवेदन शामिल हैं, में मेरा/हमारा वास्तविक एवं विधिक अधिवक्ता नियुक्त करता/करती हूँ तथा उक्त अधिवक्ता को संयुक्त एवं पृथक रूप से मेरी/हमारी ओर से निम्नलिखित सभी या किसी भी कार्य को करने के लिए अधिकृत करता/करती हूँ:'}
+            </div>
+
+            {/* Clauses 1 to 6 */}
+            <div className="pl-3 space-y-1 text-[9.2pt] text-justify leading-[1.32] mb-2">
+              {vk.clauses.map((clause, idx) => (
+                <div key={idx} className="flex gap-1.5">
+                  <span className="font-semibold shrink-0">{idx + 1}.</span>
+                  <span>{clause}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Ratification & Witness Clause */}
+            <div className="text-[9.3pt] text-justify leading-snug space-y-1.5 mb-2.5">
+              <p>
+                {isEn ? (
+                  <>
+                    <strong>AND I/WE HEREBY AGREE</strong> to ratify and confirm all lawful acts, deeds, and things done by my/our said Advocate(s) in pursuance of the powers hereby granted as if done by me/us personally. I/We further undertake to pay the agreed professional fees and incidental expenses to the Advocate(s) in due time.
+                  </>
+                ) : (
+                  <>
+                    <strong>और मैं/हम एतद्द्वारा सहमत हूँ</strong> कि प्रदत्त अधिकारों के अनुसरण में मेरे/हमारे उक्त अधिवक्ता द्वारा किए गए सभी वैध कार्यों एवं कार्यवाहियों की पुष्टि एवं अनुमोदन इस प्रकार करता/करती हूँ मानो वे स्वयं मेरे/हमारे द्वारा किए गए हों। मैं/हम अधिवक्ता को तयशुदा व्यावसायिक शुल्क एवं आकस्मिक व्यय का समय पर भुगतान करने का भी वचन देता/देती हूँ।
+                  </>
+                )}
+              </p>
+              <p>
+                {isEn ? (
+                  <>
+                    <strong>IN WITNESS WHEREOF</strong>, I/We have set and subscribed my/our hand(s) to this Vakalatnama on this{' '}
+                    <span className="underline px-1.5">{vk.witnessDay}</span> day of{' '}
+                    <span className="underline px-2">{vk.witnessMonth}</span>, 20
+                    <span className="underline px-1">{vk.witnessYearShort}</span> at{' '}
+                    <span className="underline px-2">{vk.witnessPlace || '____________'}</span>.
+                  </>
+                ) : (
+                  <>
+                    <strong>साक्ष्य स्वरूप</strong>, मैंने/हमने आज दिनांक{' '}
+                    <span className="underline px-1.5">{vk.witnessDay}</span> माह{' '}
+                    <span className="underline px-2">{vk.witnessMonth}</span>, 20
+                    <span className="underline px-1">{vk.witnessYearShort}</span> को स्थान{' '}
+                    <span className="underline px-2">{vk.witnessPlace || '____________'}</span> पर इस वकालतनामा पर अपने हस्ताक्षर किए हैं।
+                  </>
+                )}
+              </p>
+            </div>
+
+            {/* 2-Column Signature Box Table */}
+            <table className="w-full border-collapse border border-slate-500 text-[9.2pt]">
+              <thead>
+                <tr className="bg-slate-100">
+                  <th className="w-1/2 border border-slate-500 px-3 py-1.5 text-left font-bold uppercase text-[8.8pt] tracking-wide">
+                    {isEn ? 'ACCEPTED BY (ADVOCATE)' : 'अधिवक्ता द्वारा स्वीकृत (ACCEPTED BY ADVOCATE)'}
+                  </th>
+                  <th className="w-1/2 border border-slate-500 px-3 py-1.5 text-left font-bold uppercase text-[8.8pt] tracking-wide">
+                    {isEn ? 'SIGNATURE OF CLIENT / EXECUTANT(S)' : 'मुवक्किल / निष्पादक के हस्ताक्षर (SIGNATURE OF CLIENT)'}
+                  </th>
+                </tr>
+              </thead>
               <tbody>
                 <tr>
-                  <td className="w-2/5 font-bold">{isEn ? 'Name of Advocate / Legal Counsel:' : 'अधिवक्ता / लीगल कौंसिल का नाम:'}</td>
-                  <td className="w-3/5 font-semibold">{fill(cd.advocateName, 30)}</td>
+                  <td className="w-1/2 border border-slate-500 px-3 pt-9 pb-2 align-bottom leading-snug">
+                    <div className="font-bold mb-0.5">{isEn ? 'Signature of Advocate' : 'अधिवक्ता के हस्ताक्षर'}</div>
+                    <div>
+                      {isEn ? 'Name: ' : 'नाम: '}
+                      <span className="underline font-semibold">{vk.advocateName || '____________________'}</span>
+                    </div>
+                    <div>
+                      {isEn ? 'Enrolment No.: ' : 'नामांकन सं.: '}
+                      <span className="underline">{vk.advocateEnrolmentNo || '____________________'}</span>
+                    </div>
+                  </td>
+                  <td className="w-1/2 border border-slate-500 px-3 pt-9 pb-2 align-bottom leading-snug">
+                    <div className="font-bold mb-0.5">
+                      {isEn ? 'Signature / Thumb Impression of Client' : 'मुवक्किल के हस्ताक्षर / अंगूठे का निशान'}
+                    </div>
+                    <div>
+                      {isEn ? 'Name: ' : 'नाम: '}
+                      <span className="underline font-semibold">{vk.complainantNames || '____________________'}</span>
+                    </div>
+                    <div>
+                      {isEn ? 'Capacity: ' : 'हैसियत: '}
+                      <span className="underline">{vk.clientCapacity}</span>
+                    </div>
+                    <div className="italic text-[8pt] text-slate-600 mt-0.5">
+                      {isEn ? '(Affix Stamp / Seal if Company/Firm)' : '(कंपनी / फर्म होने पर मुहर लगाएं)'}
+                    </div>
+                  </td>
                 </tr>
-                <tr>
-                  <td className="w-2/5 font-bold">{isEn ? 'Mobile / Contact Number:' : 'मोबाइल / संपर्क नंबर:'}</td>
-                  <td className="w-3/5">{fill(cd.advocatePhone, 20)}</td>
-                </tr>
-                <tr>
-                  <td className="w-2/5 font-bold">{isEn ? 'Chamber / Office Address:' : 'चैंबर / कार्यालय का पता:'}</td>
-                  <td className="w-3/5">{fill(cd.advocateAddress, 40)}</td>
-                </tr>
-                {cd.advocateEmail ? (
-                  <tr>
-                    <td className="w-2/5 font-bold">{isEn ? 'Email Address:' : 'ईमेल पता:'}</td>
-                    <td className="w-3/5">{cd.advocateEmail}</td>
-                  </tr>
-                ) : null}
               </tbody>
             </table>
-
-            {/* Vakalatnama Authorization Statement */}
-            <div className="text-justify text-[11pt] leading-relaxed space-y-2.5">
-              {isEn ? (
-                <>
-                  <p>
-                    I/We, the above-named Complainant(s), do hereby appoint, nominate, and retain <strong>Adv. {fill(cd.advocateName, 25)}</strong>, Advocate, to appear, plead, act, lead evidence, compromise, and conduct the above consumer complaint on my/our behalf before this Hon&apos;ble Commission.
-                  </p>
-                  <p>
-                    I/We hereby authorize the said Advocate to inspect records, file applications, petitions, affidavits, rejoinders, withdraw monies, receive notices, copies and process, and do all other necessary legal acts in the said proceedings. All acts, deeds and things done by the said counsel shall be construed as if done by me/us and are hereby unconditionally ratified and confirmed.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p>
-                    मैं/हम, उपरोक्त नामित परिवादी, एतद्द्वारा <strong>अधिवक्ता श्री/सुश्री {fill(cd.advocateName, 25)}</strong> को इस माननीय आयोग के समक्ष प्रस्तुत उक्त उपभोक्ता परिवाद में मेरी/हमारी ओर से उपस्थित होने, पैरवी करने, बहस करने, साक्ष्य प्रस्तुत करने, आवेदन व शपथ पत्र हस्ताक्षरित व दाखिल करने तथा समस्त वैधानिक कार्यवाहियों के संचालन हेतु अपना अधिवक्ता नियुक्त व अधिकृत करता/करती हूँ।
-                  </p>
-                  <p>
-                    उक्त अधिवक्ता को अभिलेखों का निरीक्षण करने, आदेशों/दस्तावेजों की प्रमाणित प्रतियां प्राप्त करने, राशि प्राप्त करने एवं परिवाद के कुशल संचालन हेतु समस्त आवश्यक वैधानिक कार्य करने का पूर्ण अधिकार प्रदान किया जाता है। उक्त अधिवक्ता द्वारा इस परिवाद के संबंध में किए गए समस्त कार्य व कथन मेरे/हमारे द्वारा किए गए समझे जाएंगे तथा वे मुझे/हमें पूर्णतः स्वीकार्य एवं मान्य होंगे।
-                  </p>
-                </>
-              )}
-            </div>
-
-            {/* Place and Date */}
-            <div className="mt-5 text-[11pt]">
-              <div>{isEn ? 'Place: ' : 'स्थान: '}{fill(data.verificationPlace || primaryComplainant.district, 20)}</div>
-              <div className="mt-1">{isEn ? 'Date: ' : 'दिनांक: '}{fill(data.verificationDate || data.affidavitDate, 15)}</div>
-            </div>
-
-            {/* Dual Signatures */}
-            <div className="mt-10 flex justify-between items-end text-[11pt]">
-              <div className="text-center space-y-1">
-                <div className="font-bold underline mb-1">{isEn ? 'ACCEPTED & FILED BY:' : 'स्वीकारकर्ता व प्रस्तुतकर्ता:'}</div>
-                <div className="font-mono text-slate-600 mb-1">...................................................</div>
-                <div className="font-bold">{fill(cd.advocateName, 25)}</div>
-                <div className="text-[10pt]">{isEn ? 'Advocate / Legal Counsel' : 'अधिवक्ता / लीगल कौंसिल'}</div>
-                {cd.advocatePhone && <div className="text-[9pt] text-slate-600">Mob: {cd.advocatePhone}</div>}
-              </div>
-
-              <div className="text-center space-y-1">
-                <div className="font-bold underline mb-1">{isEn ? 'SIGNATURE OF CLIENT / COMPLAINANT:' : 'परिवादी / मुवक्किल के हस्ताक्षर:'}</div>
-                <div className="font-mono text-slate-600 mb-1">...................................................</div>
-                <div className="font-bold">{fill(primaryComplainant.name, 25)}</div>
-                <div className="text-[10pt]">{isEn ? 'Complainant(s)' : 'परिवादी'}</div>
-              </div>
-            </div>
           </div>
 
-          <div className="text-right text-[10pt] text-slate-500 mt-auto pt-3">
-            {isEn ? `Page ${advocatePage} of ${totalPages}` : `पृष्ठ ${advocatePage} / ${totalPages}`}
+          {/* Footer Bar */}
+          <div className="mt-auto pt-2 border-t border-slate-300 flex justify-between items-center text-[8.5pt] text-slate-500">
+            <span>
+              {isEn
+                ? 'Vakalatnama — Consumer Disputes Redressal Commission'
+                : 'वकालतनामा — उपभोक्ता विवाद प्रतितोष आयोग'}
+            </span>
+            <span>{isEn ? `Page ${advocatePage} of ${totalPages}` : `पृष्ठ ${advocatePage} / ${totalPages}`}</span>
           </div>
         </div>
       )}
