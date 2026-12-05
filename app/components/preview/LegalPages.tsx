@@ -504,7 +504,17 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
           </div>
 
           <div className="mt-8 text-justify leading-relaxed text-[12.5pt]">
-            {isEn ? (
+            {hasAdvocate && cd.advocateName?.trim() ? (
+              isEn ? (
+                <>
+                  I, {fill(cd.advocateName.trim(), 35)}, Counsel for the Complainant, above mentioned, do hereby verify that the information provided herein above is true and complete in all respects and nothing material has been concealed therefrom.
+                </>
+              ) : (
+                <>
+                  मैं, {fill(cd.advocateName.trim(), 35)}, परिवादी के अधिवक्ता, सत्यनिष्ठापूर्वक सत्यापित करता/करती हूँ कि उपरोक्त प्रपत्र में दी गई समस्त जानकारी मेरे निजी ज्ञान एवं विश्वास के अनुसार सभी प्रकार से सत्य व पूर्ण है तथा इसमें कोई भी सारवान तथ्य छिपाया नहीं गया है।
+                </>
+              )
+            ) : isEn ? (
               <>
                 I, {fill(primaryComplainant.name, 35)}, the Complainant/Counsel/Authorised Representative, above mentioned, do hereby verify that the information provided herein above is true and complete in all respects and nothing material has been concealed therefrom.
               </>
@@ -518,8 +528,19 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
           <div className="mt-24 text-right">
             <div className="inline-block text-center mr-4">
               <div className="font-mono text-slate-600 mb-1">......................................................</div>
-              <div className="font-semibold text-[11.5pt]">{isEn ? 'Signature of the Complainant/' : 'हस्ताक्षर परिवादी /'}</div>
-              <div className="font-semibold text-[11.5pt]">{isEn ? 'Counsel / Authorised Representative' : 'अधिवक्ता / अधिकृत प्रतिनिधि'}</div>
+              {hasAdvocate && cd.advocateName?.trim() ? (
+                <>
+                  <div className="font-semibold text-[11.5pt]">{cd.advocateName.trim()}</div>
+                  <div className="font-semibold text-[11.5pt]">
+                    {isEn ? 'Signature of Counsel for the Complainant' : 'हस्ताक्षर अधिवक्ता (परिवादी की ओर से)'}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="font-semibold text-[11.5pt]">{isEn ? 'Signature of the Complainant/' : 'हस्ताक्षर परिवादी /'}</div>
+                  <div className="font-semibold text-[11.5pt]">{isEn ? 'Counsel / Authorised Representative' : 'अधिवक्ता / अधिकृत प्रतिनिधि'}</div>
+                </>
+              )}
             </div>
           </div>
           <div className="text-right text-[10pt] text-slate-500 mt-20">

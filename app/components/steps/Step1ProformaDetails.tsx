@@ -756,7 +756,7 @@ export const Step1ProformaDetails: React.FC<StepProps> = ({
 
                 <div>
                   <Label htmlFor="considerationAmount" className="block text-xs font-medium text-[#222222] mb-1">
-                    {isEn ? 'Consideration Amount (₹)' : 'प्रतिफल राशि (Consideration Amount) (₹)'}
+                    {isEn ? 'Compensation Amount (₹)' : 'मुआवजा / क्षतिपूर्ति राशि (Compensation Amount) (₹)'}
                   </Label>
                   <Input
                     id="considerationAmount"
@@ -772,8 +772,8 @@ export const Step1ProformaDetails: React.FC<StepProps> = ({
                   />
                   <p className="text-[10px] text-[#666666] mt-1 leading-tight">
                     {isEn
-                      ? 'Amount paid or payable for purchasing the goods or services.'
-                      : 'सामान या सेवा खरीदने के लिए भुगतान की गई या देय राशि।'}
+                      ? 'Compensation claimed for mental agony, harassment, or loss.'
+                      : 'मानसिक प्रताड़ना, उत्पीड़न अथवा हुई क्षति के लिए दावा की गई मुआवजा राशि।'}
                   </p>
                 </div>
 

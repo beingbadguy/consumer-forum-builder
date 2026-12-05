@@ -3,192 +3,202 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../context/AuthContext';
-import { Scale, Lock, Mail, User, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react';
+import { useAuth } from '@/app/context/AuthContext';
+import { AuthShell } from '@/app/components/auth/AuthShell';
+import { PasswordField, RateLimitBanner, useCooldown } from '@/app/components/auth/PasswordField';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Mail, User, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function RegisterPage() {
+  const { register } = useAuth();
+  const router = useRouter();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [agreeTerms, setAgreeTerms] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { register } = useAuth();
-  const router = useRouter();
+  const { secondsLeft, startCooldown } = useCooldown();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (secondsLeft > 0) return;
     setError('');
 
+    if (name.trim().length < 2) {
+      setError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+
     if (password.length < 8) {
-      setError('Password must be at least 8 characters long');
+      setError('Password must be at least 8 characters long.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('Passwords do not match.');
       return;
     }
 
-    if (!agreeTerms) {
-      setError('Please accept the Terms of Service and Privacy Policy to continue');
+    if (!agreedTerms) {
+      setError('Please accept the terms to create your account.');
       return;
     }
 
     setIsSubmitting(true);
-    const res = await register(name, email, password);
+    const result = await register(name, email, password);
 
-    if (!res.success) {
-      setError(res.error || 'Registration failed');
-      setIsSubmitting(false);
-    } else {
+    if (result.success) {
       router.push('/court/dashboard');
+    } else {
+      if (result.retryAfterSeconds) {
+        startCooldown(result.retryAfterSeconds);
+      } else {
+        setError(result.error || 'Could not complete registration');
+      }
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 bg-[#F9FAFB]">
-      <div className="w-full max-w-md mx-auto p-6 sm:p-8 bg-white border border-[#E5E5E5] rounded-2xl shadow-sm">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-4 group">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
-              <Scale size={20} />
-            </div>
-            <span className="font-bold text-xl text-[#171717] tracking-tight">
-              Consumer <span className="text-emerald-600">Mitra</span>
-            </span>
-          </Link>
-          <h1 className="text-2xl font-bold text-[#171717] tracking-tight">Create Your Free Account</h1>
-          <p className="text-sm text-[#737373] mt-2 leading-relaxed">
-            Prepare your consumer complaint and legal documents online — easily, without needing legal expertise.
-          </p>
-        </div>
-
-        {error && (
-          <div className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800">
-            <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Full Name */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-[#171717] uppercase tracking-wider">
-                Full Name
-              </label>
-              <span className="text-[11px] text-[#737373]">e.g. Rahul Kumar / Priya Sharma</span>
-            </div>
-            <div className="relative">
-              <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#737373]" />
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your full name"
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-[#E5E5E5] rounded-xl text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all outline-none"
-              />
-            </div>
+    <AuthShell
+      headline="Create your citizen account."
+      subheadline="Start drafting your consumer complaint with guided formatting in English or Hindi."
+    >
+      <Card className="border-[#E7E5E4] rounded-2xl shadow-none">
+        <CardContent className="p-6 sm:p-8">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-[#141413] tracking-tight">Create an account</h1>
+            <p className="text-sm text-[#57534E] mt-1">
+              Set up your workspace to draft and export legal filings.
+            </p>
           </div>
 
-          {/* Email Address */}
-          <div>
-            <label className="block text-xs font-semibold text-[#171717] uppercase tracking-wider mb-1.5">
-              Email Address
-            </label>
-            <div className="relative">
-              <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#737373]" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email address"
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-[#E5E5E5] rounded-xl text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all outline-none"
-              />
-            </div>
-          </div>
+          <RateLimitBanner secondsRemaining={secondsLeft} />
 
-          {/* Password */}
-          <div>
-            <label className="block text-xs font-semibold text-[#171717] uppercase tracking-wider mb-1.5">
-              Password
-            </label>
-            <div className="relative">
-              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#737373]" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-[#E5E5E5] rounded-xl text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all outline-none"
-              />
+          {error && secondsLeft === 0 && (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800"
+            >
+              <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+              <span>{error}</span>
             </div>
-          </div>
+          )}
 
-          {/* Confirm Password */}
-          <div>
-            <label className="block text-xs font-semibold text-[#171717] uppercase tracking-wider mb-1.5">
-              Confirm Password
-            </label>
-            <div className="relative">
-              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#737373]" />
-              <input
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-[#E5E5E5] rounded-xl text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all outline-none"
-              />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="register-name" className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Full name
+              </Label>
+              <div className="relative">
+                <User
+                  size={15}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#78716C] pointer-events-none z-10"
+                />
+                <Input
+                  id="register-name"
+                  noTransliterate
+                  type="text"
+                  required
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Rajesh Kumar Sharma"
+                  className="min-h-[44px] h-11 pl-10 pr-3.5 rounded-xl bg-[#FAFAF8] border-[#E7E5E4] text-base sm:text-sm text-[#141413] placeholder:text-[#A8A29E] focus-visible:bg-white focus-visible:border-[#064E3B] focus-visible:ring-[#064E3B]"
+                />
+              </div>
             </div>
-          </div>
 
-          {/* Terms checkbox */}
-          <div className="flex items-start gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="terms"
-              checked={agreeTerms}
-              onChange={(e) => setAgreeTerms(e.target.checked)}
-              className="mt-1 w-4 h-4 text-emerald-600 border-[#E5E5E5] rounded focus:ring-emerald-600"
+            <div>
+              <Label htmlFor="register-email" className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Email address
+              </Label>
+              <div className="relative">
+                <Mail
+                  size={15}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#78716C] pointer-events-none z-10"
+                />
+                <Input
+                  id="register-email"
+                  noTransliterate
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="min-h-[44px] h-11 pl-10 pr-3.5 rounded-xl bg-[#FAFAF8] border-[#E7E5E4] text-base sm:text-sm text-[#141413] placeholder:text-[#A8A29E] focus-visible:bg-white focus-visible:border-[#064E3B] focus-visible:ring-[#064E3B]"
+                />
+              </div>
+            </div>
+
+            <PasswordField
+              id="register-password"
+              label="Password"
+              value={password}
+              onChange={setPassword}
+              placeholder="Minimum 8 characters"
+              autoComplete="new-password"
+              showStrength
             />
-            <label htmlFor="terms" className="text-xs text-[#737373] leading-relaxed cursor-pointer">
-              I agree to the Terms of Service & Privacy Policy and understand that Consumer Mitra assists citizens in drafting consumer disputes under the Consumer Protection Act, 2019.
+
+            <PasswordField
+              id="register-confirm"
+              label="Confirm password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              placeholder="Re-enter your password"
+              autoComplete="new-password"
+            />
+
+            <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={agreedTerms}
+                onChange={(e) => setAgreedTerms(e.target.checked)}
+                className="mt-0.5 w-4 h-4 rounded border-[#D6D3D1] accent-[#064E3B] cursor-pointer"
+              />
+              <span className="text-xs text-[#57534E] leading-relaxed">
+                I agree to use Consumer Mitra for lawful complaint preparation under the Consumer Protection Act, 2019.
+              </span>
             </label>
+
+            <Button
+              type="submit"
+              variant="brand"
+              disabled={isSubmitting || secondsLeft > 0}
+              className="w-full min-h-[46px] h-11 mt-2 text-sm font-semibold rounded-xl"
+            >
+              {isSubmitting ? (
+                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <>
+                  <span>Create Account</span>
+                  <ArrowRight size={16} />
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-[#E7E5E4] text-center">
+            <p className="text-xs sm:text-sm text-[#57534E]">
+              Already have an account?{' '}
+              <Link
+                href="/login"
+                className="font-semibold text-[#065F46] hover:text-[#064E3B] transition-colors"
+              >
+                Sign in
+              </Link>
+            </p>
           </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full mt-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-          >
-            {isSubmitting ? (
-              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            ) : (
-              <>
-                <span>Create My Account</span>
-                <ArrowRight size={16} />
-              </>
-            )}
-          </button>
-        </form>
-
-        <div className="mt-6 pt-6 border-t border-[#E5E5E5] text-center text-xs text-[#737373]">
-          Already have an account?{' '}
-          <Link
-            href="/login"
-            className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline"
-          >
-            Sign in
-          </Link>
-        </div>
-      </div>
-    </div>
+        </CardContent>
+      </Card>
+    </AuthShell>
   );
 }

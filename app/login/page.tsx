@@ -3,136 +3,158 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuth } from '../context/AuthContext';
-import { Scale, Lock, Mail, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react';
+import { useAuth } from '@/app/context/AuthContext';
+import { AuthShell } from '@/app/components/auth/AuthShell';
+import { PasswordField, RateLimitBanner, useCooldown } from '@/app/components/auth/PasswordField';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Mail, ArrowRight, AlertCircle } from 'lucide-react';
 
 function LoginForm() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get('redirect') || '/court/dashboard';
 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { secondsLeft, startCooldown } = useCooldown();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (secondsLeft > 0) return;
     setError('');
     setIsSubmitting(true);
 
-    const res = await login(email, password);
-    if (!res.success) {
-      setError(res.error || 'Failed to log in');
-      setIsSubmitting(false);
-    } else {
+    const result = await login(email, password);
+    if (result.success) {
       router.push(redirectUrl);
+    } else {
+      if (result.retryAfterSeconds) {
+        startCooldown(result.retryAfterSeconds);
+      } else {
+        setError(result.error || 'Invalid email or password');
+      }
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="w-full max-w-md mx-auto p-6 sm:p-8 bg-white border border-[#E5E5E5] rounded-2xl shadow-sm">
-      <div className="text-center mb-8">
-        <Link href="/" className="inline-flex items-center gap-2.5 mb-4 group">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
-            <Scale size={20} />
-          </div>
-          <span className="font-bold text-xl text-[#171717] tracking-tight">
-            Consumer <span className="text-emerald-600">Mitra</span>
-          </span>
-        </Link>
-        <h1 className="text-2xl font-bold text-[#171717] tracking-tight">Log in to your account</h1>
-        <p className="text-sm text-[#737373] mt-1.5">
-          Access your cases, drafting workspaces, and legal filings
-        </p>
-      </div>
-
-      {error && (
-        <div className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800">
-          <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-[#171717] uppercase tracking-wider mb-1.5">
-            Email Address
-          </label>
-          <div className="relative">
-            <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#737373]" />
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-[#E5E5E5] rounded-xl text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all outline-none"
-            />
-          </div>
+    <Card className="border-[#E7E5E4] rounded-2xl shadow-none">
+      <CardContent className="p-6 sm:p-8">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-[#141413] tracking-tight">Sign in</h1>
+          <p className="text-sm text-[#57534E] mt-1">
+            Continue working on your saved consumer complaints.
+          </p>
         </div>
 
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-xs font-semibold text-[#171717] uppercase tracking-wider">
-              Password
-            </label>
+        <RateLimitBanner secondsRemaining={secondsLeft} />
+
+        {error && secondsLeft === 0 && (
+          <div
+            role="alert"
+            className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800"
+          >
+            <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="login-email" className="block text-xs font-semibold text-[#141413] mb-1.5">
+              Email address
+            </Label>
+            <div className="relative">
+              <Mail
+                size={15}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#78716C] pointer-events-none z-10"
+              />
+              <Input
+                id="login-email"
+                noTransliterate
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="min-h-[44px] h-11 pl-10 pr-3.5 rounded-xl bg-[#FAFAF8] border-[#E7E5E4] text-base sm:text-sm text-[#141413] placeholder:text-[#A8A29E] focus-visible:bg-white focus-visible:border-[#064E3B] focus-visible:ring-[#064E3B]"
+              />
+            </div>
+          </div>
+
+          <PasswordField
+            id="login-password"
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="current-password"
+            rightLabel={
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-[#065F46] hover:text-[#064E3B] transition-colors"
+              >
+                Forgot password?
+              </Link>
+            }
+          />
+
+          <Button
+            type="submit"
+            variant="brand"
+            disabled={isSubmitting || secondsLeft > 0}
+            className="w-full min-h-[46px] h-11 mt-2 text-sm font-semibold rounded-xl"
+          >
+            {isSubmitting ? (
+              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <>
+                <span>Sign In</span>
+                <ArrowRight size={16} />
+              </>
+            )}
+          </Button>
+        </form>
+
+        <div className="mt-6 pt-5 border-t border-[#E7E5E4] text-center">
+          <p className="text-xs sm:text-sm text-[#57534E]">
+            New to Consumer Mitra?{' '}
             <Link
-              href="/forgot-password"
-              className="text-xs font-medium text-emerald-600 hover:text-emerald-700 hover:underline transition-colors"
+              href="/register"
+              className="font-semibold text-[#065F46] hover:text-[#064E3B] transition-colors"
             >
-              Forgot password?
+              Create an account
             </Link>
-          </div>
-          <div className="relative">
-            <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#737373]" />
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-[#E5E5E5] rounded-xl text-sm text-[#171717] placeholder:text-[#A3A3A3] focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all outline-none"
-            />
-          </div>
+          </p>
         </div>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full mt-2 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-        >
-          {isSubmitting ? (
-            <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-          ) : (
-            <>
-              <span>Sign In</span>
-              <ArrowRight size={16} />
-            </>
-          )}
-        </button>
-      </form>
-
-      <div className="mt-6 pt-6 border-t border-[#E5E5E5] text-center text-xs text-[#737373]">
-        Don&apos;t have an account yet?{' '}
-        <Link
-          href="/register"
-          className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline"
-        >
-          Create free account
-        </Link>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 bg-[#F9FAFB]">
-      <Suspense fallback={<div className="text-sm text-[#737373]">Loading login...</div>}>
+    <AuthShell
+      headline="Pick up right where you left off."
+      subheadline="Review your drafted complaints, manage supporting evidence, and export court-ready packets."
+    >
+      <Suspense
+        fallback={
+          <Card className="border-[#E7E5E4] rounded-2xl shadow-none">
+            <CardContent className="p-8 text-center text-sm text-[#57534E]">
+              Loading sign in...
+            </CardContent>
+          </Card>
+        }
+      >
         <LoginForm />
       </Suspense>
-    </div>
+    </AuthShell>
   );
 }
-

@@ -51,35 +51,29 @@ export const Stepper: React.FC<StepperProps> = ({
   }, [currentStep]);
 
   return (
-    <nav aria-label={isEn ? 'Step Progress' : 'प्रगति विवरण'} className="no-print bg-white border-b border-[#E5E5E5] sticky top-15 z-30">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5">
+    <nav aria-label={isEn ? 'Step Progress' : 'प्रगति विवरण'} className="no-print bg-white border-b border-[#E7E5E4]">
+      <div className="max-w-[1400px] mx-auto px-3.5 sm:px-6 py-2.5">
         {/* Step Header summary */}
         <div className="flex items-center justify-between gap-3 mb-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 h-5 rounded-full bg-[#111111] text-white text-[11px] font-medium flex items-center justify-center shrink-0">
+            <span className="w-5 h-5 rounded-full bg-[#064E3B] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
               {currentStep}
             </span>
-            <div className="text-xs sm:text-sm font-medium text-[#111111] truncate">
+            <div className="text-xs sm:text-sm font-medium text-[#141413] truncate">
               {isEn ? `Step ${currentStep}: ` : `चरण ${currentStep}: `}
-              <span className="font-semibold text-[#111111]">{isEn ? activeStep.enTitle : activeStep.hiTitle}</span>
-              <span className="text-[#666666] font-normal hidden sm:inline"> — {isEn ? activeStep.enSub : activeStep.hiSub}</span>
+              <span className="font-semibold text-[#141413]">{isEn ? activeStep.enTitle : activeStep.hiTitle}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 text-xs text-[#666666]">
-            <span className="hidden sm:inline">
-              {isEn ? `Step ${currentStep} of 8` : `चरण ${currentStep} / 8`}
-            </span>
-            <span className="font-medium text-[#111111] bg-[#F5F5F5] border border-[#E5E5E5] px-2 py-0.5 rounded-md text-[11px]">
-              {progressPercent}%
-            </span>
-          </div>
+          <span className="font-semibold text-[#064E3B] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px] shrink-0 tabular-nums">
+            {currentStep}/8 · {progressPercent}%
+          </span>
         </div>
 
-        {/* Minimalist 2px Progress Bar */}
-        <div className="w-full bg-[#EFEFEF] h-1 rounded-full overflow-hidden mb-2">
+        {/* Minimalist Progress Bar */}
+        <div className="w-full bg-[#E7E5E4] h-1 rounded-full overflow-hidden mb-2">
           <div
-            className="bg-[#111111] h-full transition-all duration-300 rounded-full"
+            className="bg-[#064E3B] h-full transition-all duration-300 rounded-full"
             style={{ width: `${progressPercent}%` }}
           />
         </div>

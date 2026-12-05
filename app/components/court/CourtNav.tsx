@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
+import { LogoutConfirmDialog } from '@/app/components/auth/LogoutConfirmDialog';
 import {
   Scale,
   Plus,
@@ -21,6 +22,7 @@ export const CourtNav: React.FC = () => {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const [lang, setLang] = useState<'hi' | 'en'>('hi');
 
   const toggleLanguage = () => {
@@ -161,7 +163,7 @@ export const CourtNav: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setDropdownOpen(false);
-                      logout();
+                      setLogoutDialogOpen(true);
                     }}
                     className="w-full flex items-center gap-2 px-3 py-2 text-red-600 hover:bg-red-50 rounded-xl transition-colors font-medium text-left cursor-pointer"
                   >
@@ -174,6 +176,12 @@ export const CourtNav: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <LogoutConfirmDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        onConfirm={logout}
+      />
     </header>
   );
 };

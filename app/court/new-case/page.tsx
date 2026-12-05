@@ -30,7 +30,7 @@ export default function NewCasePage() {
         });
 
         if (!res.ok) {
-          throw new Error('Failed to provision new case record in database');
+          throw new Error('Failed to create a new complaint');
         }
 
         const data = await res.json();
@@ -55,9 +55,9 @@ export default function NewCasePage() {
         <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
           <Scale size={24} className="animate-pulse" />
         </div>
-        <h2 className="text-base font-bold text-[#171717]">Initializing Drafting Workspace</h2>
+        <h2 className="text-base font-bold text-[#171717]">Preparing Drafting Workspace</h2>
         <p className="text-xs text-[#737373] mt-1.5 leading-relaxed">
-          Creating statutory case document in MongoDB under Consumer Protection Act, 2019...
+          Setting up your complaint under the Consumer Protection Act, 2019...
         </p>
 
         {error ? (

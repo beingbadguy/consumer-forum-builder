@@ -7,7 +7,7 @@ import { useAuth } from '@/app/context/AuthContext';
 import { ComplaintFormData, FormStep } from '@/app/types/complaint';
 import { getEmptyFormData, getSampleFormData, EMPTY_FORM_DATA_EN, EMPTY_FORM_DATA_HI } from '@/app/lib/initialData';
 import { validateStep } from '@/app/lib/validation';
-import { AppLanguage, TRANSLATIONS } from '@/app/lib/translations';
+import { AppLanguage } from '@/app/lib/translations';
 import { LanguageProvider } from '@/app/context/LanguageContext';
 import { Stepper } from '@/app/components/Stepper';
 import { FormControls } from '@/app/components/FormControls';
@@ -15,16 +15,14 @@ import { DocumentPreview } from '@/app/components/preview/DocumentPreview';
 import { AdminSidebar } from '@/app/components/AdminSidebar';
 import { exportToDocx } from '@/app/lib/docxExport';
 import { Icons } from '@/app/components/ui/Icons';
+import { Button } from '@/components/ui/button';
 import {
-  Scale,
   ArrowLeft,
   Download,
   Eye,
-  Save,
   CheckCircle2,
   Clock,
   AlertCircle,
-  Languages,
 } from 'lucide-react';
 
 // Steps
@@ -137,9 +135,9 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
             setSaveStatus('saved');
           }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Case loading error:', err);
-        setLoadError(err.message || 'Error loading case');
+        setLoadError(err instanceof Error ? err.message : 'Error loading case');
       } finally {
         setLoadingCase(false);
         setTimeout(() => {
@@ -373,47 +371,41 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
 
   return (
     <LanguageProvider initialLanguage={language} onLanguageChange={handleLanguageChange}>
-      <div className="min-h-screen flex flex-col bg-[#F9FAFB] pb-28 sm:pb-24">
+      <div className="min-h-screen flex flex-col bg-[#FAFAF8] pb-24 sm:pb-12">
         {/* Case Editor Top Header */}
-        <header className="sticky top-0 z-40 bg-white border-b border-[#E5E5E5] shadow-xs">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-3">
-            {/* Left: Back to Dashboard & Case Info */}
-            <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-40 bg-[#FAFAF8]/95 backdrop-blur-md border-b border-[#E7E5E4]">
+          <div className="max-w-[1400px] mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-3">
+            {/* Left: Back to Dashboard & Case Title */}
+            <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/court/dashboard"
-                className="p-1.5 rounded-lg border border-[#E5E5E5] hover:bg-[#F9FAFB] text-[#737373] hover:text-[#171717] transition-colors shrink-0"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl border border-[#E7E5E4] bg-white hover:bg-[#F5F5F4] text-[#57534E] hover:text-[#141413] transition-colors shrink-0"
                 title="Back to Dashboard"
+                aria-label="Back to Dashboard"
               >
                 <ArrowLeft size={16} />
               </Link>
 
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-sm font-bold text-[#171717] truncate">
-                    {caseTitle}
-                  </h1>
-                  <span className="hidden sm:inline-block text-[10px] font-mono text-[#737373] bg-[#F9FAFB] px-1.5 py-0.5 rounded border border-[#E5E5E5]">
-                    {caseId}
-                  </span>
-                </div>
-              </div>
+              <h1 className="text-sm sm:text-base font-semibold text-[#141413] truncate">
+                {caseTitle}
+              </h1>
             </div>
 
-            {/* Right: Autosave Status, Language, Actions */}
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Save Status Telemetry Indicator */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-[#E5E5E5] bg-[#F9FAFB]">
+            {/* Right: Save Status, Language, Actions */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Save Status Indicator */}
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-[#E7E5E4] bg-white whitespace-nowrap">
                 {saveStatus === 'saving' && (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></span>
-                    <span className="text-[#737373]">Saving...</span>
+                    <span className="w-3 h-3 border-2 border-[#064E3B] border-t-transparent rounded-full animate-spin" />
+                    <span className="text-[#57534E] hidden sm:inline">Saving...</span>
                   </>
                 )}
                 {saveStatus === 'saved' && (
                   <>
-                    <CheckCircle2 size={13} className="text-emerald-600" />
-                    <span className="text-[#171717] font-semibold">
-                      {lastSavedTime ? 'Saved just now' : 'Data Saved'}
+                    <CheckCircle2 size={13} className="text-[#065F46]" />
+                    <span className="text-[#141413] hidden sm:inline">
+                      {lastSavedTime ? 'Saved' : 'Saved'}
                     </span>
                   </>
                 )}
@@ -423,67 +415,77 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
                     <button
                       type="button"
                       onClick={handleManualSave}
-                      className="text-red-700 underline font-semibold"
+                      className="text-red-700 underline font-semibold cursor-pointer"
                     >
-                      Save failed — Retry
+                      Retry
                     </button>
                   </>
                 )}
                 {saveStatus === 'idle' && (
                   <>
-                    <Clock size={13} className="text-[#737373]" />
-                    <span className="text-[#737373]">Ready</span>
+                    <Clock size={13} className="text-[#78716C]" />
+                    <span className="text-[#78716C] hidden sm:inline">Ready</span>
                   </>
                 )}
               </div>
 
               {/* Language Switcher */}
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => handleLanguageChange(language === 'hi' ? 'en' : 'hi')}
-                className="h-8.5 px-2.5 rounded-lg border border-[#E5E5E5] bg-white hover:bg-[#F9FAFB] text-xs font-semibold text-[#171717] transition-colors cursor-pointer"
+                className="h-9 px-2.5 rounded-xl border-[#E7E5E4] bg-white hover:bg-[#F5F5F4] text-xs font-semibold text-[#141413]"
                 title="Switch English / Hindi"
               >
                 {language === 'hi' ? 'हिन्दी' : 'English'}
-              </button>
+              </Button>
 
               {/* Word Export Button */}
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={handleDownloadDocx}
                 disabled={isExportingDocx}
-                className="hidden md:flex items-center gap-1.5 h-8.5 px-3 rounded-lg border border-[#E5E5E5] bg-white hover:bg-[#F9FAFB] text-xs font-semibold text-[#171717] transition-all cursor-pointer"
-                title="Download editable Microsoft Word (.docx)"
+                className="hidden sm:inline-flex h-9 px-3 rounded-xl border-[#E7E5E4] bg-white hover:bg-[#F5F5F4] text-xs font-semibold text-[#141413]"
+                title="Download Word (.docx)"
               >
                 <Download size={13} className="text-blue-600" />
-                <span>Word (.docx)</span>
-              </button>
+                <span className="hidden md:inline">Word (.docx)</span>
+                <span className="md:hidden">Word</span>
+              </Button>
 
               {/* Preview Button */}
-              <button
+              <Button
                 type="button"
+                variant="brand"
+                size="sm"
                 onClick={() => setIsPreviewMode(true)}
-                className="flex items-center gap-1.5 h-8.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
+                className="h-9 px-3 rounded-xl text-xs font-semibold"
               >
                 <Eye size={13} />
-                <span>Preview PDF</span>
-              </button>
+                <span className="hidden sm:inline">Preview PDF</span>
+                <span className="sm:hidden">Preview</span>
+              </Button>
             </div>
           </div>
         </header>
 
-        {/* Stepper Navigation (1 to 8) */}
-        <Stepper
-          currentStep={currentStep}
-          onStepClick={navigateToStep}
-          language={language}
-        />
+        {/* Mobile Stepper Navigation (hidden on desktop where left sidebar handles steps) */}
+        <div className="lg:hidden">
+          <Stepper
+            currentStep={currentStep}
+            onStepClick={navigateToStep}
+            language={language}
+          />
+        </div>
 
         {/* Workspace Canvas */}
-        <div className="max-w-[1400px] mx-auto w-full px-4 sm:px-6 pt-5 sm:pt-6 flex-1 min-w-0">
+        <div className="max-w-[1400px] mx-auto w-full px-3.5 sm:px-6 pt-5 sm:pt-6 flex-1 min-w-0">
           <div className="lg:grid lg:grid-cols-12 lg:gap-8 items-start">
-            {/* Left Column: Admin Case Telemetry Sidebar */}
-            <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-28">
+            {/* Left Column: Step Navigation & Case Summary */}
+            <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-20">
               <AdminSidebar
                 currentStep={currentStep}
                 onStepClick={navigateToStep}
@@ -495,33 +497,11 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
               />
             </aside>
 
-            {/* Right Column: Step Content */}
-            <div className="lg:col-span-8 xl:col-span-9 min-w-0">
-              {/* Context breadcrumb strip */}
-              <div className="mb-4 flex items-center justify-between gap-3 text-xs text-[#737373] pb-2.5 border-b border-[#E5E5E5]">
-                <div className="flex items-center gap-2 truncate">
-                  <Link href="/court/dashboard" className="hover:text-[#171717]">
-                    Dashboard
-                  </Link>
-                  <span>/</span>
-                  <span className="truncate">{caseTitle}</span>
-                  <span>/</span>
-                  <span className="font-semibold text-[#171717]">
-                    Step {currentStep} of 8
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-                    {language === 'hi' ? 'हिंदी टाइपिंग सक्रिय' : 'English Input Active'}
-                  </span>
-                </div>
-              </div>
-
+            {/* Right Column: Active Step Form */}
+            <div className="lg:col-span-8 xl:col-span-9 min-w-0 space-y-5">
               {/* Validation errors banner if any */}
               {Object.keys(stepErrors).length > 0 && (
-                <div className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800">
+                <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-xs text-red-800">
                   <Icons.AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="font-semibold text-red-900">Please review required fields</h4>

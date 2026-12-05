@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ComplaintFormData, FormStep } from '../types/complaint';
-import { AppLanguage, TRANSLATIONS } from '../lib/translations';
+import { AppLanguage } from '../lib/translations';
 import { Icons } from './ui/Icons';
 
 interface AdminSidebarProps {
@@ -68,32 +68,32 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. Admin Workflow Modules Card */}
-      <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
-        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#F0F0F0]">
+      {/* 1. Statutory Workflow Modules Card */}
+      <div className="bg-white border border-[#E7E5E4] rounded-2xl p-4">
+        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E7E5E4]">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
-              {isEn ? 'Filing Pipeline' : 'ड्राफ्टिंग अनुभाग'}
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
+              {isEn ? 'Sections' : 'ड्राफ्टिंग चरण'}
             </span>
-            <h3 className="text-sm font-semibold text-[#111827]">
-              {isEn ? '8 Statutory Modules' : '8 विधिक मॉड्यूल'}
+            <h3 className="text-sm font-semibold text-[#141413]">
+              {isEn ? '8 Filing Steps' : '8 चरण'}
             </h3>
           </div>
-          <span className="px-2 py-0.5 text-xs font-semibold rounded-md bg-[#F3F4F6] text-[#111827] border border-[#E5E7EB]">
+          <span className="px-2 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-[#064E3B] border border-emerald-200 tabular-nums">
             {progressPercent}%
           </span>
         </div>
 
-        {/* Minimal Progress Bar */}
-        <div className="w-full bg-[#F3F4F6] h-1.5 rounded-full overflow-hidden mb-3.5">
+        {/* Progress Bar */}
+        <div className="w-full bg-[#E7E5E4] h-1.5 rounded-full overflow-hidden mb-3.5">
           <div
-            className="bg-[#111827] h-full transition-all duration-300 rounded-full"
+            className="bg-[#064E3B] h-full transition-all duration-300 rounded-full"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
         {/* Vertical Step Navigation List */}
-        <nav aria-label="Filing Modules" className="space-y-1">
+        <nav aria-label="Filing Steps" className="space-y-1">
           {STEPS_META.map((step) => {
             const isActive = currentStep === step.id;
             const completed = isStepDone(step.id);
@@ -105,29 +105,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 key={step.id}
                 type="button"
                 onClick={() => onStepClick(step.id)}
-                className={`w-full flex items-center justify-between p-2 rounded-lg text-left transition-all cursor-pointer group ${
+                className={`w-full flex items-center justify-between p-2 rounded-xl text-left transition-all duration-150 ease-out motion-reduce:transition-none cursor-pointer group ${
                   isActive
-                    ? 'bg-[#111827] text-white shadow-xs'
-                    : 'text-[#374151] hover:bg-[#F9FAFB] hover:text-[#111827]'
+                    ? 'bg-[#064E3B] text-white'
+                    : 'text-[#44403C] hover:bg-[#F5F5F4] hover:text-[#141413]'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`w-5 h-5 rounded-md text-[11px] font-bold flex items-center justify-center shrink-0 transition-colors ${
                       isActive
-                        ? 'bg-white text-[#111827]'
+                        ? 'bg-white text-[#064E3B]'
                         : completed
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-[#F3F4F6] text-[#6B7280]'
+                        ? 'bg-emerald-50 text-[#065F46] border border-emerald-200'
+                        : 'bg-[#F5F5F4] text-[#78716C]'
                     }`}
                   >
                     {completed && !isActive ? '✓' : step.id}
                   </span>
                   <div className="min-w-0">
-                    <p className={`text-xs font-medium truncate ${isActive ? 'text-white' : 'text-[#1F2937]'}`}>
+                    <p className={`text-xs font-medium truncate ${isActive ? 'text-white' : 'text-[#141413]'}`}>
                       {title}
                     </p>
-                    <p className={`text-[10px] truncate ${isActive ? 'text-slate-300' : 'text-[#9CA3AF]'}`}>
+                    <p className={`text-[10px] truncate ${isActive ? 'text-emerald-100/80' : 'text-[#78716C]'}`}>
                       {subtitle}
                     </p>
                   </div>
@@ -146,7 +146,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       <div className="bg-[#FAFAFA] border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
         <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#E5E7EB]">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
-            {isEn ? 'Case File Telemetry' : 'प्रकरण विवरण (सारसंक्षेप)'}
+            {isEn ? 'Case Summary' : 'प्रकरण विवरण (सारसंक्षेप)'}
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-white text-[#374151] border border-[#E5E7EB]">
             {cd.complaintYear || '2026'}

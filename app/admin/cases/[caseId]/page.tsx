@@ -63,7 +63,7 @@ export default function AdminCaseInspectorPage({ params }: CaseDetailsProps) {
     return (
       <div className="p-16 text-center text-xs text-[#737373]">
         <span className="w-5 h-5 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin inline-block mb-2"></span>
-        <p>Loading case dossier and audit history...</p>
+        <p>Loading complaint details...</p>
       </div>
     );
   }
@@ -118,17 +118,17 @@ export default function AdminCaseInspectorPage({ params }: CaseDetailsProps) {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#E5E5E5] pb-2 text-xs">
+      <div className="flex items-center gap-2 border-b border-[#E5E5E5] pb-2 text-xs overflow-x-auto whitespace-nowrap">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
-          className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+          className={`px-3 py-2 rounded-lg font-semibold transition-all shrink-0 cursor-pointer ${
             activeTab === 'overview'
               ? 'bg-neutral-900 text-white shadow-xs'
               : 'text-[#737373] hover:text-[#171717] hover:bg-[#F9FAFB]'
           }`}
         >
-          Case Telemetry & Citizen Info
+          Case Summary & Citizen Info
         </button>
         <button
           type="button"

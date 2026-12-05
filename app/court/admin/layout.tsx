@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
+import { LogoutConfirmDialog } from '@/app/components/auth/LogoutConfirmDialog';
 import {
   Scale,
   LayoutDashboard,
@@ -22,6 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, isLoading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading) {
@@ -60,13 +62,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Link>
             <button
               type="button"
-              onClick={logout}
-              className="px-4 py-2 border border-[#E5E5E5] hover:bg-[#F9FAFB] text-xs font-semibold rounded-xl"
+              onClick={() => setLogoutDialogOpen(true)}
+              className="px-4 py-2 border border-[#E5E5E5] hover:bg-[#F9FAFB] text-xs font-semibold rounded-xl cursor-pointer"
             >
               Sign out
             </button>
           </div>
         </div>
+        <LogoutConfirmDialog
+          open={logoutDialogOpen}
+          onOpenChange={setLogoutDialogOpen}
+          onConfirm={logout}
+        />
       </div>
     );
   }
@@ -135,7 +142,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <button
             type="button"
-            onClick={logout}
+            onClick={() => setLogoutDialogOpen(true)}
             className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer text-left"
           >
             <LogOut size={14} />
@@ -148,6 +155,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="flex-1 flex flex-col min-w-0">
         <main className="p-4 sm:p-8 flex-1 overflow-auto">{children}</main>
       </div>
+
+      <LogoutConfirmDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        onConfirm={logout}
+      />
     </div>
   );
 }

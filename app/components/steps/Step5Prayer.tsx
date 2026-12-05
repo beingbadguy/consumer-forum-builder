@@ -252,7 +252,7 @@ export const Step5Prayer: React.FC<StepProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <Label htmlFor="prayerConsiderationAmount" className="text-xs font-medium text-[#222222]">
-                    {isEn ? 'Consideration Amount (₹)' : 'प्रतिफल राशि (Consideration) (₹)'}
+                    {isEn ? 'Compensation Amount (₹)' : 'मुआवजा / क्षतिपूर्ति राशि (Compensation) (₹)'}
                   </Label>
                   <span className="text-[10px] text-[#444444] font-medium bg-[#EFEFEF] px-1.5 py-0.5 rounded">
                     {isEn ? 'Auto-filled' : 'स्वतः भरित'}

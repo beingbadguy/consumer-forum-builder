@@ -1,14 +1,14 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import {
-  transliterateWordImmediate,
-  fetchGoogleTransliteration,
+  cleanMixedScript,
+  fetchGoogleTransliterationSuggestions,
+  getTransliterationSuggestionsSync,
   isEnglishSentence,
   translateEnglishSentence,
   transliterateFullText,
-  cleanMixedScript,
 } from './transliteration';
 
 export interface UseHinglishTransliterationOptions {
@@ -18,27 +18,22 @@ export interface UseHinglishTransliterationOptions {
   onValueChange?: (value: string) => void;
 }
 
-/**
- * Custom hook to handle real-time Hinglish to Hindi transliteration
- * and English sentence translation for HTMLInputElement & HTMLTextAreaElement.
- *
- * Guaranteed:
- * - Clean Devanagari script for Hinglish inputs
- * - Zero mixed characters (no 'अंaन', 'दीpक', 'कुmar')
- * - Instant Space/Enter word transliteration
- * - Cursor preservation and natural typing experience
- */
+interface ReversibleRecord {
+  original: string;
+  converted: string;
+  startIndex: number;
+}
+
+const TOKEN_BEFORE_CURSOR_RE = /([a-zA-Z][a-zA-Z.\-]*)$/;
+
 export function useHinglishTransliteration({
   disabled = false,
   noTransliterate = false,
   type = 'text',
   onValueChange,
 }: UseHinglishTransliterationOptions = {}) {
-  const { language } = useLanguage();
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const prefetchTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const { language, typingMode, toggleTypingMode } = useLanguage();
 
-  // Active only when website language is Hindi ('hi') and field is eligible
   const isExcludedType =
     type === 'email' ||
     type === 'tel' ||
@@ -47,19 +42,46 @@ export function useHinglishTransliteration({
     type === 'date' ||
     type === 'file';
 
-  const isEnabled = language === 'hi' && !disabled && !noTransliterate && !isExcludedType;
+  const isFeatureSupported = language === 'hi' && !disabled && !noTransliterate && !isExcludedType;
+  const isEnabled = isFeatureSupported && typingMode === 'hi';
+
+  const elementRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const prevValueRef = useRef<string>('');
+  const prefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const [activeToken, setActiveToken] = useState('');
+  const [lastReversible, setLastReversible] = useState<ReversibleRecord | null>(null);
+
+  const activeTokenStartRef = useRef<number>(0);
+
+  // Clean up timers & pending fetches on unmount
+  useEffect(() => {
+    return () => {
+      if (prefetchTimerRef.current) clearTimeout(prefetchTimerRef.current);
+      if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+      if (abortControllerRef.current) abortControllerRef.current.abort();
+    };
+  }, []);
+
+  const effectiveDropdownOpen = isEnabled && isDropdownOpen;
 
   /**
-   * Helper to set input value and trigger React's synthetic onChange event
-   * while precisely preserving cursor position.
+   * Programmatically updates an input/textarea value so both controlled and
+   * uncontrolled React components receive the update with cursor preserved.
    */
   const triggerInputChange = useCallback(
     (element: HTMLInputElement | HTMLTextAreaElement, newValue: string, newCursorPos?: number) => {
       const targetPos = newCursorPos !== undefined ? newCursorPos : element.selectionStart;
 
-      // Use native value descriptor so React state listeners trigger reliably
       const valueSetter = Object.getOwnPropertyDescriptor(
-        element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
+        element instanceof HTMLTextAreaElement
+          ? HTMLTextAreaElement.prototype
+          : HTMLInputElement.prototype,
         'value'
       )?.set;
 
@@ -69,13 +91,14 @@ export function useHinglishTransliteration({
         element.value = newValue;
       }
 
-      // Dispatch native input event for React onChange handlers
+      prevValueRef.current = newValue;
       element.dispatchEvent(new Event('input', { bubbles: true }));
 
-      // Restore cursor position seamlessly
       if (targetPos !== null && targetPos !== undefined) {
         requestAnimationFrame(() => {
-          element.setSelectionRange(targetPos, targetPos);
+          if (document.activeElement === element) {
+            element.setSelectionRange(targetPos, targetPos);
+          }
         });
       }
 
@@ -86,187 +109,358 @@ export function useHinglishTransliteration({
     [onValueChange]
   );
 
+  const closeDropdown = useCallback(() => {
+    setIsDropdownOpen(false);
+    setSuggestions([]);
+    setHighlightedIndex(0);
+    setActiveToken('');
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+  }, []);
+
   /**
-   * Word-level transliteration on Space, Enter, or Punctuation
+   * Computes local suggestions immediately and optionally enriches with Google Input Tools
+   * (debounced, cancellable, zero flickering).
    */
+  const updateSuggestionsForCursor = useCallback(
+    (element: HTMLInputElement | HTMLTextAreaElement, value: string, cursorPos: number) => {
+      if (!isEnabled) {
+        closeDropdown();
+        return;
+      }
+
+      const textBeforeCursor = value.slice(0, cursorPos);
+      const match = textBeforeCursor.match(TOKEN_BEFORE_CURSOR_RE);
+
+      if (!match) {
+        closeDropdown();
+        return;
+      }
+
+      const token = match[1];
+      const startIndex = cursorPos - token.length;
+      const prevContext = textBeforeCursor.slice(0, startIndex);
+
+      const { suggestions: syncSuggestions } = getTransliterationSuggestionsSync(token, prevContext);
+
+      if (syncSuggestions.length === 0) {
+        closeDropdown();
+        return;
+      }
+
+      activeTokenStartRef.current = startIndex;
+      setActiveToken(token);
+      setSuggestions(syncSuggestions);
+      setHighlightedIndex(0);
+      setIsDropdownOpen(true);
+
+      // Debounced async Google Input Tools enrichment for >= 2-char non-segmented tokens
+      if (prefetchTimerRef.current) {
+        clearTimeout(prefetchTimerRef.current);
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+
+      if (token.length >= 2 && !/[.\-]/.test(token)) {
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+
+        prefetchTimerRef.current = setTimeout(async () => {
+          const remoteSuggestions = await fetchGoogleTransliterationSuggestions(
+            token,
+            6,
+            controller.signal
+          );
+          if (controller.signal.aborted || !remoteSuggestions.length) return;
+
+          // Ensure user is still on the same token
+          if (!element || document.activeElement !== element) return;
+          const curCursor = element.selectionStart || 0;
+          const curMatch = element.value.slice(0, curCursor).match(TOKEN_BEFORE_CURSOR_RE);
+          if (!curMatch || curMatch[1] !== token) return;
+
+          const currentSync = getTransliterationSuggestionsSync(token, prevContext);
+          const merged = currentSync.isEnglishWord
+            ? Array.from(new Set([token, ...remoteSuggestions, ...currentSync.suggestions])).slice(0, 6)
+            : Array.from(new Set([...remoteSuggestions, ...currentSync.suggestions])).slice(0, 6);
+
+          setSuggestions(merged);
+        }, 120);
+      }
+    },
+    [isEnabled, closeDropdown]
+  );
+
+  /**
+   * Commits a chosen replacement for the current active token and appends trailing text (e.g. ' ').
+   */
+  const commitTokenReplacement = useCallback(
+    (
+      element: HTMLInputElement | HTMLTextAreaElement,
+      token: string,
+      startIndex: number,
+      replacement: string,
+      appendSuffix = ' '
+    ) => {
+      const val = element.value;
+      const endIndex = startIndex + token.length;
+      const before = val.slice(0, startIndex);
+      const after = val.slice(endIndex);
+
+      const cleanReplacement = /^[a-zA-Z0-9.\-_]+$/.test(replacement)
+        ? replacement
+        : cleanMixedScript(replacement);
+
+      const nextValue = before + cleanReplacement + appendSuffix + after;
+      const nextCursor = startIndex + cleanReplacement.length + appendSuffix.length;
+
+      if (cleanReplacement !== token) {
+        setLastReversible({
+          original: token,
+          converted: cleanReplacement,
+          startIndex,
+        });
+      }
+
+      closeDropdown();
+      triggerInputChange(element, nextValue, nextCursor);
+    },
+    [closeDropdown, triggerInputChange]
+  );
+
+  /**
+   * Reverts the last Space/Selection-triggered transliteration back to its original Latin word.
+   */
+  const handleRevertLast = useCallback(() => {
+    const element = elementRef.current;
+    if (!element || !lastReversible) return;
+
+    const { original, converted, startIndex } = lastReversible;
+    const val = element.value;
+
+    // Locate converted word at expected index (or fallback to searching near cursor)
+    let idx = -1;
+    if (val.slice(startIndex, startIndex + converted.length) === converted) {
+      idx = startIndex;
+    } else {
+      const cursorPos = element.selectionStart || val.length;
+      idx = val.lastIndexOf(converted, cursorPos);
+    }
+
+    if (idx === -1) {
+      setLastReversible(null);
+      return;
+    }
+
+    const nextValue = val.slice(0, idx) + original + val.slice(idx + converted.length);
+    const nextCursor = idx + original.length;
+
+    setLastReversible(null);
+    triggerInputChange(element, nextValue, nextCursor);
+    updateSuggestionsForCursor(element, nextValue, nextCursor);
+  }, [lastReversible, triggerInputChange, updateSuggestionsForCursor]);
+
+  /**
+   * Called when user clicks a suggestion or presses Enter on a highlighted suggestion.
+   */
+  const handleSelectSuggestion = useCallback(
+    (chosen: string) => {
+      const element = elementRef.current;
+      if (!element) return;
+
+      const cursorPos = element.selectionStart || 0;
+      const textBefore = element.value.slice(0, cursorPos);
+      const match = textBefore.match(TOKEN_BEFORE_CURSOR_RE);
+
+      if (!match) {
+        closeDropdown();
+        return;
+      }
+
+      const token = match[1];
+      const startIndex = cursorPos - token.length;
+      commitTokenReplacement(element, token, startIndex, chosen, ' ');
+      element.focus();
+    },
+    [closeDropdown, commitTokenReplacement]
+  );
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      elementRef.current = e.currentTarget;
+
+      // Shortcut: Ctrl+G or Alt+H toggles Hindi / English typing mode
+      if (isFeatureSupported && ((e.ctrlKey && e.key.toLowerCase() === 'g') || (e.altKey && e.key.toLowerCase() === 'h'))) {
+        e.preventDefault();
+        toggleTypingMode();
+        return;
+      }
+
+      // Shortcut: Alt+Z reverts last transliteration
+      if (isFeatureSupported && e.altKey && e.key.toLowerCase() === 'z' && lastReversible) {
+        e.preventDefault();
+        handleRevertLast();
+        return;
+      }
+
       if (!isEnabled) return;
-
-      // Trigger word transliteration on Space, Enter, or common delimiters
-      const isWordDelimiter =
-        e.key === ' ' ||
-        e.key === 'Enter' ||
-        e.key === '.' ||
-        e.key === ',' ||
-        e.key === '?' ||
-        e.key === '!' ||
-        e.key === ';';
-
-      if (!isWordDelimiter) return;
 
       const element = e.currentTarget;
-      const cursorPos = element.selectionStart || 0;
-      const text = element.value;
 
-      const textBeforeCursor = text.slice(0, cursorPos);
-      const textAfterCursor = text.slice(cursorPos);
-
-      // Find the last alphabetical word right before the cursor
-      const match = textBeforeCursor.match(/([a-zA-Z]+)$/);
-      if (!match) return;
-
-      const englishWord = match[1];
-      const wordStartIndex = cursorPos - englishWord.length;
-
-      // 1. Get instant transliteration from dictionary, cache, or phonetic syllabary
-      const hindiWord = transliterateWordImmediate(englishWord);
-
-      if (!hindiWord || hindiWord === englishWord) return;
-
-      // Prevent default delimiter typing so we can insert the Hindi word + delimiter together
-      e.preventDefault();
-
-      const delimiter = e.key === 'Enter' ? '\n' : e.key;
-      const cleanHindi = cleanMixedScript(hindiWord);
-      const newText = text.slice(0, wordStartIndex) + cleanHindi + delimiter + textAfterCursor;
-      const newCursorPos = wordStartIndex + cleanHindi.length + delimiter.length;
-
-      triggerInputChange(element, newText, newCursorPos);
-
-      // 2. In background, fetch Google transliteration to keep cache warm and refine
-      fetchGoogleTransliteration(englishWord).then((refinedHindi) => {
-        if (
-          refinedHindi &&
-          refinedHindi !== cleanHindi &&
-          element &&
-          document.activeElement === element
-        ) {
-          const curVal = element.value;
-          const expectedSnippet = cleanHindi + delimiter;
-          const refinedSnippet = cleanMixedScript(refinedHindi) + delimiter;
-
-          if (curVal.includes(expectedSnippet)) {
-            const currentSel = element.selectionStart || 0;
-            const updated = curVal.replace(expectedSnippet, refinedSnippet);
-            const delta = refinedSnippet.length - expectedSnippet.length;
-            triggerInputChange(element, updated, currentSel + delta);
+      // Dropdown keyboard navigation
+      if (isDropdownOpen && suggestions.length > 0) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setHighlightedIndex((prev) => (prev + 1) % suggestions.length);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setHighlightedIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeDropdown();
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const chosen = suggestions[highlightedIndex] || suggestions[0];
+          if (chosen) {
+            handleSelectSuggestion(chosen);
           }
-        }
-      });
-    },
-    [isEnabled, triggerInputChange]
-  );
-
-  /**
-   * Handles trailing words or full English sentences on blur or debounce
-   */
-  const handleBlurOrDebounce = useCallback(
-    async (element: HTMLInputElement | HTMLTextAreaElement) => {
-      if (!isEnabled || !element) return;
-
-      const text = element.value;
-      if (!text || !text.trim()) return;
-
-      // Check if user entered a full English sentence
-      if (isEnglishSentence(text)) {
-        try {
-          const translated = await translateEnglishSentence(text);
-          if (translated && translated !== text) {
-            triggerInputChange(element, translated, translated.length);
-            return;
-          }
-        } catch {
-          // Fallback to word transliteration
+          return;
         }
       }
 
-      // Check for trailing un-transliterated English words at the end
-      const trailingMatch = text.match(/([a-zA-Z]+)(\s*)$/);
-      if (trailingMatch) {
-        const word = trailingMatch[1];
-        const space = trailingMatch[2];
-        const hindiWord = transliterateWordImmediate(word);
+      // SPACE: accept default/best suggestion (or highlighted if user navigated with arrows)
+      if (e.key === ' ') {
+        const cursorPos = element.selectionStart || 0;
+        const selEnd = element.selectionEnd || cursorPos;
+        if (cursorPos !== selEnd) return; // Don't interfere if text is selected
 
-        if (hindiWord && hindiWord !== word) {
-          const cleanHindi = cleanMixedScript(hindiWord);
-          const startIndex = text.length - word.length - space.length;
-          const newText = text.slice(0, startIndex) + cleanHindi + space;
-          triggerInputChange(element, newText, newText.length);
-        }
+        const textBefore = element.value.slice(0, cursorPos);
+        const match = textBefore.match(TOKEN_BEFORE_CURSOR_RE);
+        if (!match) return;
+
+        const token = match[1];
+        const startIndex = cursorPos - token.length;
+        const prevContext = textBefore.slice(0, startIndex);
+
+        // Use active dropdown suggestion if user highlighted one, otherwise default best
+        const { defaultValue } = getTransliterationSuggestionsSync(token, prevContext);
+        const chosen =
+          isDropdownOpen && suggestions.length > 0
+            ? highlightedIndex > 0
+              ? suggestions[highlightedIndex]
+              : suggestions[0] || defaultValue
+            : defaultValue;
+
+        e.preventDefault();
+        commitTokenReplacement(element, token, startIndex, chosen, ' ');
       }
     },
-    [isEnabled, triggerInputChange]
+    [
+      isFeatureSupported,
+      isEnabled,
+      isDropdownOpen,
+      suggestions,
+      highlightedIndex,
+      lastReversible,
+      toggleTypingMode,
+      handleRevertLast,
+      closeDropdown,
+      handleSelectSuggestion,
+      commitTokenReplacement,
+    ]
   );
 
-  /**
-   * On blur: finish any pending sentence translation or trailing word conversion
-   */
-  const handleBlur = useCallback(
-    (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      if (!isEnabled) return;
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-      handleBlurOrDebounce(e.currentTarget);
-    },
-    [isEnabled, handleBlurOrDebounce]
-  );
-
-  /**
-   * On input / change:
-   * 1. Pre-fetch upcoming word suggestion from Google Input Tools
-   * 2. Debounce full sentence or trailing word completion
-   */
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const element = e.currentTarget;
+      elementRef.current = element;
+
+      const val = element.value;
+      const prevVal = prevValueRef.current;
+      prevValueRef.current = val;
+
       if (!isEnabled) return;
 
-      const element = e.currentTarget;
-      const cursorPos = element.selectionStart || 0;
-      const val = element.value;
+      const cursorPos = element.selectionStart ?? val.length;
 
-      // Extract current word being typed for background pre-fetching
-      const textBeforeCursor = val.slice(0, cursorPos);
-      const match = textBeforeCursor.match(/([a-zA-Z]{2,})$/);
+      // Mobile virtual keyboard fallback:
+      // On Android/iOS soft keyboards, Space often arrives in onChange instead of keydown(' ').
+      const lengthDelta = val.length - prevVal.length;
+      if (lengthDelta === 1 && cursorPos > 0 && val[cursorPos - 1] === ' ') {
+        const textBeforeSpace = val.slice(0, cursorPos - 1);
+        const match = textBeforeSpace.match(TOKEN_BEFORE_CURSOR_RE);
+        if (match) {
+          const token = match[1];
+          const startIndex = textBeforeSpace.length - token.length;
+          const prevContext = textBeforeSpace.slice(0, startIndex);
+          const { defaultValue } = getTransliterationSuggestionsSync(token, prevContext);
 
-      if (match) {
-        const currentWord = match[1];
-        if (prefetchTimerRef.current) {
-          clearTimeout(prefetchTimerRef.current);
+          if (defaultValue && defaultValue !== token) {
+            const nextValue =
+              val.slice(0, startIndex) + cleanMixedScript(defaultValue) + ' ' + val.slice(cursorPos);
+            const nextCursor = startIndex + cleanMixedScript(defaultValue).length + 1;
+
+            setLastReversible({
+              original: token,
+              converted: cleanMixedScript(defaultValue),
+              startIndex,
+            });
+            closeDropdown();
+            triggerInputChange(element, nextValue, nextCursor);
+            return;
+          } else {
+            closeDropdown();
+            return;
+          }
         }
-        prefetchTimerRef.current = setTimeout(() => {
-          fetchGoogleTransliteration(currentWord);
-        }, 150);
       }
 
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-
-      // If user typed period/question mark with space, trigger quickly
-      if (val.endsWith('. ') || val.endsWith('? ') || val.endsWith('! ')) {
-        handleBlurOrDebounce(element);
-      } else {
-        debounceTimerRef.current = setTimeout(() => {
-          handleBlurOrDebounce(element);
-        }, 800);
-      }
+      // Otherwise dynamically update suggestions for the token at the cursor
+      updateSuggestionsForCursor(element, val, cursorPos);
     },
-    [isEnabled, handleBlurOrDebounce]
+    [isEnabled, closeDropdown, triggerInputChange, updateSuggestionsForCursor]
   );
 
-  /**
-   * On paste: support pasting English sentences or Hinglish text
-   */
+  const handleFocus = useCallback((e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    elementRef.current = e.currentTarget;
+    prevValueRef.current = e.currentTarget.value;
+    if (blurTimerRef.current) {
+      clearTimeout(blurTimerRef.current);
+      blurTimerRef.current = null;
+    }
+  }, []);
+
+  const handleBlur = useCallback(() => {
+    // Delay closing so clicks inside the portal dropdown register cleanly;
+    // NEVER auto-convert incomplete words on blur!
+    blurTimerRef.current = setTimeout(() => {
+      closeDropdown();
+    }, 160);
+  }, [closeDropdown]);
+
   const handlePaste = useCallback(
     async (e: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       if (!isEnabled) return;
       const pastedText = e.clipboardData.getData('text');
       if (!pastedText || !pastedText.trim()) return;
 
+      // Only transform multi-word pasted text; preserve single tokens/identifiers/URLs
+      if (/^[0-9\/\-\.:@_]+$/.test(pastedText.trim()) || /^https?:/i.test(pastedText.trim())) {
+        return;
+      }
+
       e.preventDefault();
       const element = e.currentTarget;
+      elementRef.current = element;
 
       let converted = '';
       if (isEnglishSentence(pastedText)) {
@@ -276,21 +470,36 @@ export function useHinglishTransliteration({
       }
 
       const cursorPos = element.selectionStart || 0;
+      const selEnd = element.selectionEnd || cursorPos;
       const curVal = element.value;
       const insertText = converted || pastedText;
-      const newText =
-        curVal.slice(0, cursorPos) + insertText + curVal.slice(element.selectionEnd || cursorPos);
+      const newText = curVal.slice(0, cursorPos) + insertText + curVal.slice(selEnd);
       const newPos = cursorPos + insertText.length;
 
+      closeDropdown();
       triggerInputChange(element, newText, newPos);
     },
-    [isEnabled, triggerInputChange]
+    [isEnabled, closeDropdown, triggerInputChange]
   );
 
   return {
     isEnabled,
+    isFeatureSupported,
+    typingMode,
+    toggleTypingMode,
+    elementRef,
+    isDropdownOpen: effectiveDropdownOpen,
+    suggestions,
+    highlightedIndex,
+    activeToken,
+    lastReversible,
+    setHighlightedIndex,
+    handleSelectSuggestion,
+    handleRevertLast,
+    closeDropdown,
     handleKeyDown,
     handleChange,
+    handleFocus,
     handleBlur,
     handlePaste,
   };

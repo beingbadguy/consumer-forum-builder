@@ -42,7 +42,7 @@ export default function AdminDashboardPage() {
     return (
       <div className="p-12 text-center text-xs text-[#737373]">
         <span className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin inline-block mb-2"></span>
-        <p>Loading administrative telemetry...</p>
+        <p>Loading overview...</p>
       </div>
     );
   }
@@ -64,10 +64,10 @@ export default function AdminDashboardPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#171717]">
-          Platform Telemetry & Overview
+          Admin Overview
         </h1>
         <p className="text-xs text-[#737373] mt-1">
-          Real-time metrics, user registrations, and statutory filings from MongoDB
+          Summary of citizen registrations, complaint filings, and recent activity.
         </p>
       </div>
 

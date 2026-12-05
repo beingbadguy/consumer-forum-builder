@@ -1,9 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { usersRepo, activityRepo } from '@/app/lib/repository';
 import { hashPassword, createToken, setAuthCookie } from '@/app/lib/auth';
+import { checkRateLimit, getClientIp, rateLimitResponse } from '@/app/lib/rateLimit';
+
+const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit(`register:ip:${ip}`, {
+      limit: 5,
+      windowMs: FIFTEEN_MIN_MS,
+    });
+    if (!ipLimit.allowed) {
+      return rateLimitResponse(
+        ipLimit,
+        'Too many registration attempts. Please wait a few minutes before trying again.'
+      );
+    }
+
     const body = await req.json();
     const { name, email, password } = body;
 
@@ -26,7 +42,7 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await hashPassword(password);
-    const verificationToken = 'ver_' + Math.random().toString(36).substring(2, 10);
+    const verificationToken = 'ver_' + crypto.randomBytes(16).toString('hex');
 
     const newUser = await usersRepo.create({
       name: name.trim(),
@@ -70,7 +86,7 @@ export async function POST(req: NextRequest) {
 
     setAuthCookie(response, token);
     return response;
-  } catch (error: any) {
+  } catch (error) {
     console.error('Registration error:', error);
     return NextResponse.json({ error: 'Failed to complete registration' }, { status: 500 });
   }

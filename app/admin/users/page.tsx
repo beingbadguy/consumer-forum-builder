@@ -1,39 +1,51 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import {
-  Users,
-  Search,
-  CheckCircle,
-  Clock,
-  Shield,
-  ShieldAlert,
-} from 'lucide-react';
+import { formatShortDate } from '@/app/lib/adminLabels';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Search, CheckCircle, Clock } from 'lucide-react';
+
+interface AdminUserItem {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  emailVerified?: boolean;
+  accountStatus: string;
+  caseCount: number;
+  createdAt?: string;
+  lastLoginAt?: string;
+}
 
 export default function AdminCitizensPage() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const fetchUsers = async () => {
-    try {
-      setLoading(true);
-      const url = search ? `/api/admin/users?search=${encodeURIComponent(search)}` : '/api/admin/users';
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        setUsers(data.users || []);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchUsers();
+    let cancelled = false;
+    const load = async () => {
+      try {
+        setLoading(true);
+        const url = search ? `/api/admin/users?search=${encodeURIComponent(search)}` : '/api/admin/users';
+        const res = await fetch(url);
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          setUsers(data.users || []);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [search]);
 
   const handleToggleStatus = async (userId: string, currentStatus: string) => {
@@ -60,7 +72,7 @@ export default function AdminCitizensPage() {
         prev.map((u) => (u.id === userId ? { ...u, accountStatus: nextStatus } : u))
       );
     } catch {
-      alert('Error updating status');
+      alert('Unable to update account status.');
     } finally {
       setUpdatingId(null);
     }
@@ -71,175 +83,221 @@ export default function AdminCitizensPage() {
     return true;
   });
 
+  const activeCount = users.filter((u) => u.accountStatus === 'active').length;
+  const suspendedCount = users.filter((u) => u.accountStatus === 'suspended').length;
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#171717]">Registered Citizens & Litigants</h1>
-        <p className="text-xs text-[#737373] mt-1">
-          Complete user directory of citizens preparing consumer court complaints
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#171717]">Citizens</h1>
+        <p className="text-xs sm:text-sm text-[#737373] mt-1">
+          Directory of registered citizens and their account status.
         </p>
       </div>
 
-      {/* Search & Filter */}
-      <div className="p-4 bg-white border border-[#E5E5E5] rounded-2xl shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <button
+      {/* Filter & Search */}
+      <Card className="p-3.5 sm:p-4 rounded-2xl border-[#E5E5E5] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
             type="button"
+            size="sm"
+            variant={statusFilter === 'all' ? 'default' : 'secondary'}
             onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-              statusFilter === 'all'
-                ? 'bg-neutral-900 text-white'
-                : 'bg-[#F9FAFB] text-[#737373] hover:text-[#171717]'
-            }`}
+            className="min-h-[36px] rounded-lg text-xs font-semibold"
           >
-            All Accounts ({users.length})
-          </button>
-          <button
+            All ({users.length})
+          </Button>
+          <Button
             type="button"
+            size="sm"
+            variant={statusFilter === 'active' ? 'default' : 'secondary'}
             onClick={() => setStatusFilter('active')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-              statusFilter === 'active'
-                ? 'bg-neutral-900 text-white'
-                : 'bg-[#F9FAFB] text-[#737373] hover:text-[#171717]'
-            }`}
+            className="min-h-[36px] rounded-lg text-xs font-semibold"
           >
-            Active ({users.filter((u) => u.accountStatus === 'active').length})
-          </button>
-          <button
+            Active ({activeCount})
+          </Button>
+          <Button
             type="button"
+            size="sm"
+            variant={statusFilter === 'suspended' ? 'default' : 'secondary'}
             onClick={() => setStatusFilter('suspended')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-              statusFilter === 'suspended'
-                ? 'bg-neutral-900 text-white'
-                : 'bg-[#F9FAFB] text-[#737373] hover:text-[#171717]'
-            }`}
+            className="min-h-[36px] rounded-lg text-xs font-semibold"
           >
-            Suspended ({users.filter((u) => u.accountStatus === 'suspended').length})
-          </button>
+            Suspended ({suspendedCount})
+          </Button>
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" />
-          <input
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737373] pointer-events-none z-10" />
+          <Input
+            noTransliterate
             type="text"
-            placeholder="Search by name or email..."
+            placeholder="Search name or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F9FAFB] border border-[#E5E5E5] rounded-xl text-[#171717] focus:bg-white focus:border-neutral-900 outline-none"
+            className="min-h-[40px] h-10 pl-9 pr-3 text-sm sm:text-xs bg-[#F9FAFB] border-[#E5E5E5] rounded-xl"
           />
         </div>
-      </div>
+      </Card>
 
-      {/* Users Table */}
+      {/* Citizens List */}
       <div className="bg-white border border-[#E5E5E5] rounded-2xl shadow-xs overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-xs text-[#737373]">
-            <span className="w-5 h-5 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin inline-block mb-2"></span>
-            <p>Loading citizen directory from database...</p>
+          <div className="p-12 text-center text-sm text-[#737373]">
+            <span className="w-5 h-5 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin inline-block mb-2" />
+            <p>Loading citizens...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-12 text-center text-xs text-[#737373]">No citizen records found.</div>
+          <div className="p-12 text-center text-xs text-[#737373]">No citizens found.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#F9FAFB] text-[#737373] uppercase tracking-wider text-[10px] border-b border-[#E5E5E5]">
-                <tr>
-                  <th className="py-3 px-4">Citizen Name & Email</th>
-                  <th className="py-3 px-4">Role</th>
-                  <th className="py-3 px-4">Email Status</th>
-                  <th className="py-3 px-4">Account Status</th>
-                  <th className="py-3 px-4">Complaints</th>
-                  <th className="py-3 px-4">Registered Date</th>
-                  <th className="py-3 px-4">Last Login</th>
-                  <th className="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E5E5E5]">
-                {filtered.map((u) => (
-                  <tr key={u.id} className="hover:bg-[#F9FAFB]">
-                    <td className="py-3.5 px-4 font-semibold text-[#171717]">
-                      <div>{u.name}</div>
-                      <div className="text-[10px] text-[#737373] font-mono">{u.email}</div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
-                          u.role === 'admin'
-                            ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        }`}
-                      >
-                        {u.role}
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-[#E5E5E5] md:hidden">
+              {filtered.map((u) => (
+                <div key={u.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#171717] truncate">{u.name}</p>
+                      <p className="text-xs text-[#737373] truncate">{u.email}</p>
+                    </div>
+                    <Badge
+                      variant={u.accountStatus === 'suspended' ? 'destructive' : 'success'}
+                      className="shrink-0 rounded-full text-[10px] uppercase tracking-wider"
+                    >
+                      {u.accountStatus || 'active'}
+                    </Badge>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#525252]">
+                    <span>
+                      Complaints: <strong className="text-[#171717]">{u.caseCount}</strong>
+                    </span>
+                    <span>Joined {formatShortDate(u.createdAt)}</span>
+                    {u.emailVerified ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700">
+                        <CheckCircle size={12} /> Verified
                       </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {u.emailVerified ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700">
-                          <CheckCircle size={12} /> Verified
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-amber-700">
-                          <Clock size={12} /> Pending
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
-                          u.accountStatus === 'suspended'
-                            ? 'bg-red-50 text-red-700 border border-red-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        }`}
-                      >
-                        {u.accountStatus || 'active'}
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-amber-700">
+                        <Clock size={12} /> Pending
                       </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-[#171717]">
-                      {u.caseCount}
-                    </td>
-                    <td className="py-3.5 px-4 text-[#737373] text-[11px]">
-                      {new Date(u.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="py-3.5 px-4 text-[#737373] text-[11px]">
-                      {u.lastLoginAt
-                        ? new Date(u.lastLoginAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                          })
-                        : 'Never'}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      {u.role !== 'admin' && (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(u.id, u.accountStatus)}
-                          disabled={updatingId === u.id}
-                          className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
-                            u.accountStatus === 'suspended'
-                              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                              : 'bg-white hover:bg-red-50 text-red-600 border border-red-200'
+                    )}
+                  </div>
+
+                  {u.role !== 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStatus(u.id, u.accountStatus)}
+                      disabled={updatingId === u.id}
+                      className={`w-full min-h-[40px] px-3 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
+                        u.accountStatus === 'suspended'
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : 'bg-white hover:bg-red-50 text-red-600 border border-red-200'
+                      }`}
+                    >
+                      {updatingId === u.id
+                        ? 'Updating...'
+                        : u.accountStatus === 'suspended'
+                        ? 'Reactivate Account'
+                        : 'Suspend Account'}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#F9FAFB] text-[#737373] uppercase tracking-wider text-[10px] border-b border-[#E5E5E5]">
+                  <tr>
+                    <th className="py-3 px-4">Citizen</th>
+                    <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4">Email</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Complaints</th>
+                    <th className="py-3 px-4">Joined</th>
+                    <th className="py-3 px-4">Last Sign-in</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E5E5]">
+                  {filtered.map((u) => (
+                    <tr key={u.id} className="hover:bg-[#F9FAFB]">
+                      <td className="py-3.5 px-4 font-semibold text-[#171717]">
+                        <div>{u.name}</div>
+                        <div className="text-[11px] font-normal text-[#737373]">{u.email}</div>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                            u.role === 'admin'
+                              ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           }`}
                         >
-                          {updatingId === u.id
-                            ? '...'
-                            : u.accountStatus === 'suspended'
-                            ? 'Reactivate'
-                            : 'Suspend'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {u.emailVerified ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700">
+                            <CheckCircle size={12} /> Verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-700">
+                            <Clock size={12} /> Pending
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                            u.accountStatus === 'suspended'
+                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          }`}
+                        >
+                          {u.accountStatus || 'active'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-bold text-[#171717] tabular-nums">
+                        {u.caseCount}
+                      </td>
+                      <td className="py-3.5 px-4 text-[#737373] text-[11px] whitespace-nowrap">
+                        {formatShortDate(u.createdAt)}
+                      </td>
+                      <td className="py-3.5 px-4 text-[#737373] text-[11px] whitespace-nowrap">
+                        {u.lastLoginAt ? formatShortDate(u.lastLoginAt) : 'Never'}
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        {u.role !== 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(u.id, u.accountStatus)}
+                            disabled={updatingId === u.id}
+                            className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                              u.accountStatus === 'suspended'
+                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                : 'bg-white hover:bg-red-50 text-red-600 border border-red-200'
+                            }`}
+                          >
+                            {updatingId === u.id
+                              ? '...'
+                              : u.accountStatus === 'suspended'
+                              ? 'Reactivate'
+                              : 'Suspend'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>
   );
 }
-

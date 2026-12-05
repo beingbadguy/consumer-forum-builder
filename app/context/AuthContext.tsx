@@ -12,11 +12,18 @@ export interface AuthUser {
   accountStatus: 'active' | 'suspended';
 }
 
+interface AuthResult {
+  success: boolean;
+  error?: string;
+  message?: string;
+  retryAfterSeconds?: number;
+}
+
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string; message?: string }>;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (name: string, email: string, password: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -59,7 +66,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       const data = await res.json();
       if (!res.ok) {
-        return { success: false, error: data.error || 'Login failed' };
+        return {
+          success: false,
+          error: data.error || 'Login failed',
+          retryAfterSeconds: data.retryAfterSeconds,
+        };
       }
       setUser(data.user);
       return { success: true };
@@ -77,7 +88,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       const data = await res.json();
       if (!res.ok) {
-        return { success: false, error: data.error || 'Registration failed' };
+        return {
+          success: false,
+          error: data.error || 'Registration failed',
+          retryAfterSeconds: data.retryAfterSeconds,
+        };
       }
       if (data.user) {
         setUser(data.user);

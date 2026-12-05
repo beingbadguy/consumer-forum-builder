@@ -2,42 +2,52 @@
 
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Scale, CheckCircle, ArrowRight } from 'lucide-react';
+import { AuthShell } from '@/app/components/auth/AuthShell';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { CheckCircle, ArrowRight } from 'lucide-react';
 
 function VerifyEmailContent() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token');
-
   return (
-    <div className="w-full max-w-md mx-auto p-6 sm:p-8 bg-white border border-[#E5E5E5] rounded-2xl shadow-sm text-center">
-      <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
-        <CheckCircle size={28} />
-      </div>
+    <Card className="border-[#E7E5E4] rounded-2xl shadow-none text-center">
+      <CardContent className="p-6 sm:p-8">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-[#065F46] flex items-center justify-center mb-4">
+          <CheckCircle size={24} />
+        </div>
 
-      <h1 className="text-2xl font-bold text-[#171717] tracking-tight">Email Verified</h1>
-      <p className="text-sm text-[#737373] mt-2 mb-6 leading-relaxed">
-        Your email address has been verified successfully. Your Consumer Mitra legal case drafting account is fully active.
-      </p>
+        <h1 className="text-2xl font-bold text-[#141413] tracking-tight">Email verified</h1>
+        <p className="text-sm text-[#57534E] mt-2 mb-6 leading-relaxed">
+          Your Consumer Mitra account is active and ready for drafting complaints.
+        </p>
 
-      <Link
-        href="/court/dashboard"
-        className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-semibold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2"
-      >
-        <span>Proceed to Dashboard</span>
-        <ArrowRight size={16} />
-      </Link>
-    </div>
+        <Link href="/court/dashboard" className="block">
+          <Button variant="brand" className="w-full min-h-[46px] h-11 text-sm font-semibold rounded-xl">
+            <span>Continue to Dashboard</span>
+            <ArrowRight size={16} />
+          </Button>
+        </Link>
+      </CardContent>
+    </Card>
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 bg-[#F9FAFB]">
-      <Suspense fallback={<div>Loading verification...</div>}>
+    <AuthShell
+      headline="Your account is verified."
+      subheadline="You can now create, save, and export consumer court complaints anytime."
+    >
+      <Suspense
+        fallback={
+          <Card className="border-[#E7E5E4] rounded-2xl shadow-none">
+            <CardContent className="p-8 text-center text-sm text-[#57534E]">
+              Checking verification...
+            </CardContent>
+          </Card>
+        }
+      >
         <VerifyEmailContent />
       </Suspense>
-    </div>
+    </AuthShell>
   );
 }
-

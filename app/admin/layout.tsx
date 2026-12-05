@@ -1,126 +1,257 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
+import { LogoutConfirmDialog } from '@/app/components/auth/LogoutConfirmDialog';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
+  SidebarProvider,
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarTrigger,
+  SidebarInset,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import {
+  Shield,
   LayoutDashboard,
   Users,
   FolderOpen,
   FileCheck2,
   Activity,
   LogOut,
-  Shield,
+  X,
   ExternalLink,
+  ChevronRight,
 } from 'lucide-react';
 
-export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
+const NAV_ITEMS = [
+  { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+  { href: '/admin/users', label: 'Citizens', icon: Users },
+  { href: '/admin/cases', label: 'Complaints', icon: FolderOpen },
+  { href: '/admin/documents', label: 'Documents', icon: FileCheck2 },
+  { href: '/admin/activity', label: 'Activity', icon: Activity },
+];
+
+function getSectionLabel(pathname: string): string {
+  if (pathname === '/admin') return 'Overview';
+  if (pathname.startsWith('/admin/users')) return 'Citizens';
+  if (pathname.startsWith('/admin/cases/')) return 'Complaint Details';
+  if (pathname.startsWith('/admin/cases')) return 'Complaints';
+  if (pathname.startsWith('/admin/documents')) return 'Documents';
+  if (pathname.startsWith('/admin/activity')) return 'Activity';
+  return 'Console';
+}
+
+function AdminSidebarInner({
+  user,
+  pathname,
+  onSignOutClick,
+}: {
+  user: { name: string; email: string };
+  pathname: string;
+  onSignOutClick: () => void;
+}) {
+  const { open, setOpenMobile } = useSidebar();
+
+  return (
+    <Sidebar>
+      <SidebarHeader>
+        <Link
+          href="/admin"
+          onClick={() => setOpenMobile(false)}
+          className="flex items-center gap-2.5 min-w-0"
+        >
+          <div className="w-9 h-9 rounded-xl bg-[#064E3B] flex items-center justify-center text-white shrink-0">
+            <Shield size={17} />
+          </div>
+          {open && (
+            <div className="min-w-0 transition-opacity duration-150">
+              <span className="font-bold text-sm text-[#141413] block tracking-tight truncate">
+                Consumer Mitra
+              </span>
+              <span className="text-[11px] font-medium text-[#065F46] block truncate">
+                Admin Console
+              </span>
+            </div>
+          )}
+        </Link>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => setOpenMobile(false)}
+          aria-label="Close navigation menu"
+          className="md:hidden h-9 w-9 rounded-xl text-[#57534E]"
+        >
+          <X size={18} />
+        </Button>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarMenu>
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.exact
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <SidebarMenuItem key={item.href}>
+                  <Link href={item.href} onClick={() => setOpenMobile(false)}>
+                    <SidebarMenuButton isActive={isActive} tooltip={item.label}>
+                      <Icon size={17} className="shrink-0" />
+                      {open && <span className="truncate">{item.label}</span>}
+                    </SidebarMenuButton>
+                  </Link>
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter>
+        {open && (
+          <div className="px-3 py-2.5 bg-[#FAFAF8] rounded-xl border border-[#E7E5E4]">
+            <p className="text-xs font-semibold text-[#141413] truncate">{user.name}</p>
+            <p className="text-[11px] text-[#78716C] truncate">{user.email}</p>
+          </div>
+        )}
+
+        <Button
+          type="button"
+          variant="destructive"
+          onClick={onSignOutClick}
+          title={!open ? 'Sign Out' : undefined}
+          className="w-full min-h-[42px] rounded-xl text-xs font-semibold"
+        >
+          <LogOut size={15} className="shrink-0" />
+          {open && <span>Sign Out</span>}
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
-  // If on /admin/login, do not wrap with the dashboard layout
-  if (pathname === '/admin/login') {
+  const isLoginRoute = pathname === '/admin/login';
+
+  useEffect(() => {
+    if (isLoginRoute || isLoading) return;
+    if (!user || user.role !== 'admin') {
+      router.push('/admin/login');
+    }
+  }, [user, isLoading, isLoginRoute, router]);
+
+  if (isLoginRoute) {
     return <>{children}</>;
   }
 
-  useEffect(() => {
-    if (!isLoading) {
-      if (!user) {
-        router.push('/admin/login');
-      } else if (user.role !== 'admin') {
-        router.push('/admin/login');
-      }
-    }
-  }, [user, isLoading, router]);
-
-  if (isLoading || !user || user.role !== 'admin') {
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#111111] flex items-center justify-center text-white text-xs">
-        <span className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></span>
+      <div className="min-h-screen flex items-center justify-center bg-[#FAFAF8] text-sm text-[#57534E]">
+        <div className="flex flex-col items-center gap-3">
+          <span className="w-6 h-6 border-2 border-[#064E3B] border-t-transparent rounded-full animate-spin" />
+          <p>Loading admin workspace...</p>
+        </div>
       </div>
     );
   }
 
-  const navItems = [
-    { href: '/admin', label: 'Overview', icon: LayoutDashboard },
-    { href: '/admin/users', label: 'Citizens', icon: Users },
-    { href: '/admin/cases', label: 'All Complaints', icon: FolderOpen },
-    { href: '/admin/documents', label: 'Documents', icon: FileCheck2 },
-    { href: '/admin/activity', label: 'Activity Logs', icon: Activity },
-  ];
+  if (!user || user.role !== 'admin') {
+    return null;
+  }
 
-  const handleAdminLogout = async () => {
-    await logout();
-    router.push('/admin/login');
-  };
+  const sectionLabel = getSectionLabel(pathname);
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] flex flex-col md:flex-row text-[#171717]">
-      {/* Admin Sidebar */}
-      <aside className="w-full md:w-64 bg-white border-r border-[#E5E5E5] flex flex-col shrink-0">
-        {/* Brand */}
-        <div className="p-5 border-b border-[#E5E5E5] flex items-center justify-between">
-          <Link href="/admin" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-neutral-900 text-white flex items-center justify-center font-bold">
-              <Shield size={16} className="text-emerald-400" />
-            </div>
-            <div>
-              <span className="font-bold text-sm text-[#171717] tracking-tight">Admin Console</span>
-              <span className="block text-[10px] text-emerald-700 font-mono font-medium">Consumer Mitra</span>
-            </div>
-          </Link>
-        </div>
+    <SidebarProvider>
+      <AdminSidebarInner
+        user={user}
+        pathname={pathname}
+        onSignOutClick={() => setLogoutDialogOpen(true)}
+      />
 
-        {/* Navigation */}
-        <nav className="p-3 space-y-1 flex-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
+      <SidebarInset>
+        {/* Upper Navigation Header */}
+        <header className="sticky top-0 z-30 h-14 bg-[#FAFAF8]/90 backdrop-blur-md border-b border-[#E7E5E4] px-3 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <SidebarTrigger />
+            <div className="h-4 w-px bg-[#E7E5E4] hidden sm:block" />
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
               <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  isActive
-                    ? 'bg-neutral-900 text-white shadow-xs'
-                    : 'text-[#737373] hover:text-[#171717] hover:bg-[#F9FAFB]'
-                }`}
+                href="/admin"
+                className="text-[#78716C] hover:text-[#141413] transition-colors hidden sm:inline whitespace-nowrap"
               >
-                <Icon size={16} className={isActive ? 'text-emerald-400' : 'text-[#737373]'} />
-                <span>{item.label}</span>
+                Admin
               </Link>
-            );
-          })}
-        </nav>
-
-        {/* Admin User info & actions */}
-        <div className="p-3 border-t border-[#E5E5E5] space-y-2">
-          <div className="px-3 py-2 bg-[#F9FAFB] border border-[#E5E5E5] rounded-xl text-xs">
-            <p className="font-bold text-[#171717] truncate">{user.name}</p>
-            <p className="text-[10px] text-[#737373] font-mono truncate">{user.email}</p>
-            <span className="inline-flex mt-1 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
-              ROOT ADMIN
-            </span>
+              <ChevronRight size={14} className="text-[#A8A29E] hidden sm:inline shrink-0" />
+              <span className="font-semibold text-[#141413] truncate">{sectionLabel}</span>
+            </nav>
           </div>
 
-          <button
-            type="button"
-            onClick={handleAdminLogout}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer text-left"
-          >
-            <LogOut size={14} />
-            <span>Secure Admin Logout</span>
-          </button>
-        </div>
-      </aside>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link href="/court/dashboard" className="hidden sm:block">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 rounded-lg text-xs font-medium border-[#E7E5E4] bg-white hover:bg-[#F5F5F4]"
+              >
+                <span>Citizen Portal</span>
+                <ExternalLink size={12} />
+              </Button>
+            </Link>
 
-      {/* Main Admin Workspace */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <main className="p-4 sm:p-8 flex-1 overflow-auto">{children}</main>
-      </div>
-    </div>
+            <Badge
+              variant="secondary"
+              className="hidden md:inline-flex rounded-lg px-2.5 py-1 text-xs font-medium bg-white border-[#E7E5E4] text-[#141413]"
+            >
+              {user.name}
+            </Badge>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setLogoutDialogOpen(true)}
+              className="h-8 rounded-lg text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              <LogOut size={14} />
+              <span className="hidden sm:inline">Sign Out</span>
+            </Button>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 transition-opacity duration-200 ease-out motion-reduce:transition-none">
+          {children}
+        </main>
+      </SidebarInset>
+
+      <LogoutConfirmDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        onConfirm={logout}
+      />
+    </SidebarProvider>
   );
 }
-

@@ -241,7 +241,7 @@ export default function UserDashboardPage() {
           {loadingCases ? (
             <div className="p-12 text-center text-xs text-[#737373]">
               <span className="inline-block w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mb-2"></span>
-              <p>Fetching cases from MongoDB...</p>
+              <p>Loading your cases...</p>
             </div>
           ) : filteredCases.length === 0 ? (
             <div className="p-12 text-center">

@@ -175,7 +175,7 @@ export default function MyCasesPage() {
         {loading ? (
           <div className="p-16 text-center text-xs text-[#737373]">
             <span className="w-5 h-5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin inline-block mb-2"></span>
-            <p>Loading your cases from database...</p>
+            <p>Loading your cases...</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-16 bg-white border border-[#E5E5E5] rounded-2xl text-center">

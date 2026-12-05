@@ -1044,7 +1044,25 @@ export async function generateDocxBlob(
       spaceAfter: 180,
     }),
     pRuns(
-      isEn
+      hasAdvocate && cd.advocateName?.trim()
+        ? isEn
+          ? [
+              { text: 'I, ', size: 24 },
+              fillRun(cd.advocateName.trim(), 35),
+              {
+                text: ', Counsel for the Complainant, above mentioned, do hereby verify that the information provided herein above is true and complete in all respects and nothing material has been concealed therefrom.',
+                size: 24,
+              },
+            ]
+          : [
+              { text: 'मैं, ', size: 24 },
+              fillRun(cd.advocateName.trim(), 35),
+              {
+                text: ', परिवादी के अधिवक्ता, सत्यनिष्ठापूर्वक सत्यापित करता/करती हूँ कि उपरोक्त प्रपत्र में दी गई समस्त जानकारी मेरे निजी ज्ञान एवं विश्वास के अनुसार सभी प्रकार से सत्य व पूर्ण है तथा इसमें कोई भी सारवान तथ्य छिपाया नहीं गया है।',
+                size: 24,
+              },
+            ]
+        : isEn
         ? [
             { text: 'I, ', size: 24 },
             fillRun(primaryComplainant.name, 35),
@@ -1066,13 +1084,26 @@ export async function generateDocxBlob(
     pRuns(
       [
         { text: '......................................................\n', color: '475569', size: 22 },
-        {
-          text: isEn
-            ? 'Signature of the Complainant/\nCounsel / Authorised Representative'
-            : 'हस्ताक्षर परिवादी /\nअधिवक्ता / अधिकृत प्रतिनिधि',
-          bold: true,
-          size: 23,
-        },
+        ...(hasAdvocate && cd.advocateName?.trim()
+          ? [
+              { text: `${cd.advocateName.trim()}\n`, bold: true, size: 23 },
+              {
+                text: isEn
+                  ? 'Signature of Counsel for the Complainant'
+                  : 'हस्ताक्षर अधिवक्ता (परिवादी की ओर से)',
+                bold: true,
+                size: 23,
+              },
+            ]
+          : [
+              {
+                text: isEn
+                  ? 'Signature of the Complainant/\nCounsel / Authorised Representative'
+                  : 'हस्ताक्षर परिवादी /\nअधिवक्ता / अधिकृत प्रतिनिधि',
+                bold: true,
+                size: 23,
+              },
+            ]),
       ],
       { align: AlignmentType.RIGHT, spaceBefore: 240, spaceAfter: 160 }
     ),

@@ -140,7 +140,7 @@ export default function AdminUsersPage() {
         {loading ? (
           <div className="p-12 text-center text-xs text-[#737373]">
             <span className="w-5 h-5 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin inline-block mb-2"></span>
-            <p>Loading user directory from database...</p>
+            <p>Loading citizens...</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center text-xs text-[#737373]">

@@ -1,12 +1,56 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import {
+  Plus_Jakarta_Sans,
+  Newsreader,
+  Noto_Sans_Devanagari,
+  EB_Garamond,
+  JetBrains_Mono,
+} from 'next/font/google';
 import './globals.css';
 import { Providers } from './components/Providers';
 
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
+
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-newsreader',
+  display: 'swap',
+});
+
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-devanagari',
+  display: 'swap',
+});
+
+const ebGaramond = EB_Garamond({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-garamond',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'Consumer Mitra - Legal Case Management SaaS | उपभोक्ता केस ड्राफ्टिंग समाधान',
+  title: 'Consumer Mitra — Consumer Court Complaint Drafting',
   description:
-    'Consumer Mitra - Professional Legal Case Management & Consumer Court Drafting SaaS Platform under Consumer Protection Act, 2019',
+    'Prepare District, State, and National Consumer Commission petitions in English or Hindi under the Consumer Protection Act, 2019.',
 };
 
 export default function RootLayout({
@@ -15,20 +59,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="hi" className="h-full">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Hind:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-full flex flex-col bg-[#F9FAFB] text-[#171717] font-sans antialiased">
+    <html
+      lang="hi"
+      className={`h-full ${plusJakarta.variable} ${newsreader.variable} ${notoDevanagari.variable} ${ebGaramond.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-full flex flex-col bg-[#FAFAF8] text-[#141413] font-sans antialiased">
         <Script
           src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
           strategy="afterInteractive"
