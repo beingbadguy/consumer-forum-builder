@@ -124,7 +124,7 @@ function LoginForm() {
 
         <div className="mt-6 pt-5 border-t border-[#E7E5E4] text-center">
           <p className="text-xs sm:text-sm text-[#57534E]">
-            New to Consumer Mitra?{' '}
+            New to Consumer Seva?{' '}
             <Link
               href="/register"
               className="font-semibold text-[#065F46] hover:text-[#064E3B] transition-colors"

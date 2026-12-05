@@ -41,7 +41,7 @@ export function AuthShell({
               <Scale size={18} />
             </div>
             <span className="font-bold text-lg tracking-tight">
-              Consumer <span className="text-emerald-200">Mitra</span>
+              Consumer <span className="text-emerald-200">Seva</span>
             </span>
           </Link>
 
@@ -73,7 +73,7 @@ export function AuthShell({
               <Scale size={16} />
             </div>
             <span className="font-bold text-base tracking-tight text-[#141413] whitespace-nowrap">
-              Consumer <span className="text-[#065F46]">Mitra</span>
+              Consumer <span className="text-[#065F46]">Seva</span>
             </span>
           </Link>
 

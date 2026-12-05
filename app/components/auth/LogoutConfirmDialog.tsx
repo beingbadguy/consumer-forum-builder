@@ -39,7 +39,7 @@ export function LogoutConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Sign out of Consumer Mitra?</AlertDialogTitle>
+          <AlertDialogTitle>Sign out of Consumer Seva?</AlertDialogTitle>
           <AlertDialogDescription>
             Any saved drafts remain stored in your account. You will need to sign in again to access them.
           </AlertDialogDescription>

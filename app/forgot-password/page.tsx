@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell
       headline="Recover access to your account."
-      subheadline="Enter the email address associated with your Consumer Mitra account."
+      subheadline="Enter the email address associated with your Consumer Seva account."
     >
       <Card className="border-[#E7E5E4] rounded-2xl shadow-none">
         <CardContent className="p-6 sm:p-8">

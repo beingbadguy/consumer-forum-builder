@@ -78,7 +78,7 @@ function AdminSidebarInner({
           {open && (
             <div className="min-w-0 transition-opacity duration-150">
               <span className="font-bold text-sm text-[#141413] block tracking-tight truncate">
-                Consumer Mitra
+                Consumer Seva
               </span>
               <span className="text-[11px] font-medium text-[#065F46] block truncate">
                 Admin Console

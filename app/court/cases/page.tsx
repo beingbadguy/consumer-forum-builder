@@ -108,7 +108,7 @@ export default function MyCasesPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#171717]">My Complaints</h1>
             <p className="text-xs text-[#737373] mt-0.5">
-              Browse all legal cases drafted under your Consumer Mitra account
+              Browse all legal cases drafted under your Consumer Seva account
             </p>
           </div>
 

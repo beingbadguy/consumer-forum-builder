@@ -48,7 +48,7 @@ export const CourtNav: React.FC = () => {
             </div>
             <div>
               <span className="font-bold text-base sm:text-lg text-[#171717] tracking-tight">
-                Consumer <span className="text-emerald-600">Mitra</span>
+                Consumer <span className="text-emerald-600">Seva</span>
               </span>
             </div>
           </Link>

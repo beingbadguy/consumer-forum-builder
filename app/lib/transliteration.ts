@@ -969,8 +969,8 @@ export function isGenuineEnglishWord(token: string, prevContext = ''): boolean {
   const trimmed = token.trim();
   const lower = trimmed.toLowerCase();
 
-  // Context rule: "Consumer Mitra" keeps "Mitra" as English brand name
-  if (lower === 'mitra' && /\bconsumer\s*$/i.test(prevContext)) {
+  // Context rule: "Consumer Seva" / "Consumer Mitra" keeps brand name in English
+  if ((lower === 'seva' || lower === 'mitra') && /\bconsumer\s*$/i.test(prevContext)) {
     return true;
   }
 

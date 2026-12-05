@@ -37,7 +37,7 @@ export default function LandingPage() {
               <Scale size={17} />
             </div>
             <span className="font-bold text-base sm:text-lg tracking-tight text-[#141413] whitespace-nowrap">
-              Consumer <span className="text-[#065F46]">Mitra</span>
+              Consumer <span className="text-[#065F46]">Seva</span>
             </span>
           </Link>
 
@@ -145,7 +145,7 @@ export default function LandingPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#78716C]">
           <div className="flex items-center gap-2">
             <Scale size={15} className="text-[#065F46]" />
-            <span className="font-semibold text-[#141413]">Consumer Mitra</span>
+            <span className="font-semibold text-[#141413]">Consumer Seva</span>
             <span>&copy; {new Date().getFullYear()}</span>
           </div>
           <div className="flex items-center gap-6">
