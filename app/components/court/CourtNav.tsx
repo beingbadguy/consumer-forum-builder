@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { LogoutConfirmDialog } from '@/app/components/auth/LogoutConfirmDialog';
+import { BrandLogo } from '@/app/components/BrandLogo';
+import { FilingInstructionsModal } from '@/app/components/FilingInstructionsModal';
 import {
-  Scale,
   Plus,
   FileText,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
   Shield,
   ChevronDown,
   Languages,
+  Info,
 } from 'lucide-react';
 
 export const CourtNav: React.FC = () => {
@@ -23,6 +25,7 @@ export const CourtNav: React.FC = () => {
   const pathname = usePathname();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [lang, setLang] = useState<'hi' | 'en'>('hi');
 
   const toggleLanguage = () => {
@@ -43,12 +46,10 @@ export const CourtNav: React.FC = () => {
         {/* Left: Brand + Main Links */}
         <div className="flex items-center gap-8">
           <Link href="/court/dashboard" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm transition-transform group-hover:scale-105">
-              <Scale size={18} />
-            </div>
+            <BrandLogo size={36} className="transition-transform group-hover:scale-105" />
             <div>
               <span className="font-bold text-base sm:text-lg text-[#171717] tracking-tight">
-                Consumer <span className="text-emerald-600">Seva</span>
+                Consumer <span className="text-[#D97706]">Nyay Mitra</span>
               </span>
             </div>
           </Link>
@@ -76,7 +77,20 @@ export const CourtNav: React.FC = () => {
         </div>
 
         {/* Right: Actions + Profile Dropdown */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Filing Instructions Note Button */}
+          <button
+            type="button"
+            onClick={() => setInstructionsOpen(true)}
+            className="h-9 px-2.5 sm:px-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            title={lang === 'hi' ? 'शिकायत दाखिल करने से पूर्व आवश्यक निर्देश' : 'Instructions before filing'}
+          >
+            <Info size={14} className="text-amber-700 shrink-0" />
+            <span className="hidden sm:inline">
+              {lang === 'hi' ? 'आवश्यक निर्देश' : 'Filing Note'}
+            </span>
+          </button>
+
           {/* New Complaint Button */}
           <Link
             href="/court/new-case"
@@ -181,6 +195,12 @@ export const CourtNav: React.FC = () => {
         open={logoutDialogOpen}
         onOpenChange={setLogoutDialogOpen}
         onConfirm={logout}
+      />
+
+      <FilingInstructionsModal
+        open={instructionsOpen}
+        onOpenChange={setInstructionsOpen}
+        defaultLanguage={lang}
       />
     </header>
   );

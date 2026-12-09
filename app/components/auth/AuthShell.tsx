@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Scale, ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '@/app/components/BrandLogo';
+import { ArrowLeft } from 'lucide-react';
 
 interface AuthShellProps {
   children: React.ReactNode;
@@ -37,11 +38,9 @@ export function AuthShell({
       <aside className="hidden lg:flex lg:col-span-5 bg-[#064E3B] text-white p-10 xl:p-14 flex-col justify-between">
         <div>
           <Link href="/" className="inline-flex items-center gap-2.5 group focus:outline-none">
-            <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
-              <Scale size={18} />
-            </div>
+            <BrandLogo size={36} className="transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none" />
             <span className="font-bold text-lg tracking-tight">
-              Consumer <span className="text-emerald-200">Seva</span>
+              Consumer <span className="text-amber-300">Nyay Mitra</span>
             </span>
           </Link>
 
@@ -58,9 +57,14 @@ export function AuthShell({
           </div>
         </div>
 
-        <div className="pt-8 border-t border-white/15 flex items-center justify-between text-xs text-emerald-100/70">
-          <span>Citizen Filing Portal</span>
-          <span>Section 35 · CPA 2019</span>
+        <div className="pt-8 border-t border-white/15 space-y-2 text-xs text-emerald-100/75">
+          <div className="flex items-center justify-between">
+            <span>Consumer Nyay Mitra · Aapki shikayat, humara draft</span>
+            <span>Section 35 · CPA 2019</span>
+          </div>
+          <p className="text-[11px] text-emerald-100/60 leading-relaxed">
+            Independent private drafting assistance platform. Not a government website and not affiliated with e-Jagriti.
+          </p>
         </div>
       </aside>
 
@@ -69,11 +73,9 @@ export function AuthShell({
         {/* Mobile Top Bar */}
         <header className="lg:hidden border-b border-[#E7E5E4] bg-[#FAFAF8]/95 backdrop-blur-sm px-4 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-[#064E3B] flex items-center justify-center text-white shrink-0">
-              <Scale size={16} />
-            </div>
+            <BrandLogo size={32} />
             <span className="font-bold text-base tracking-tight text-[#141413] whitespace-nowrap">
-              Consumer <span className="text-[#065F46]">Seva</span>
+              Consumer <span className="text-[#D97706]">Nyay Mitra</span>
             </span>
           </Link>
 

@@ -71,7 +71,7 @@ export default function AdminLoginPage() {
             </Badge>
             <h1 className="text-2xl font-bold text-[#141413] tracking-tight">Admin sign in</h1>
             <p className="text-sm text-[#57534E] mt-1">
-              Authorized staff access for Consumer Seva.
+              Authorized staff access for Consumer Nyay Mitra.
             </p>
           </div>
 
@@ -105,7 +105,7 @@ export default function AdminLoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@consumerseva.gov.in"
+                  placeholder="admin@consumernyaymitra.in"
                   className="min-h-[44px] h-11 pl-10 pr-3.5 rounded-xl bg-[#FAFAF8] border-[#E7E5E4] text-base sm:text-sm text-[#141413] placeholder:text-[#A8A29E] focus-visible:bg-white focus-visible:border-[#064E3B] focus-visible:ring-[#064E3B]"
                 />
               </div>

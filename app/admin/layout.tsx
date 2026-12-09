@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { LogoutConfirmDialog } from '@/app/components/auth/LogoutConfirmDialog';
+import { BrandLogo } from '@/app/components/BrandLogo';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -23,7 +24,6 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import {
-  Shield,
   LayoutDashboard,
   Users,
   FolderOpen,
@@ -72,13 +72,11 @@ function AdminSidebarInner({
           onClick={() => setOpenMobile(false)}
           className="flex items-center gap-2.5 min-w-0"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#064E3B] flex items-center justify-center text-white shrink-0">
-            <Shield size={17} />
-          </div>
+          <BrandLogo size={34} />
           {open && (
             <div className="min-w-0 transition-opacity duration-150">
               <span className="font-bold text-sm text-[#141413] block tracking-tight truncate">
-                Consumer Seva
+                Consumer Nyay Mitra
               </span>
               <span className="text-[11px] font-medium text-[#065F46] block truncate">
                 Admin Console

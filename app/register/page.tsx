@@ -165,7 +165,7 @@ export default function RegisterPage() {
                 className="mt-0.5 w-4 h-4 rounded border-[#D6D3D1] accent-[#064E3B] cursor-pointer"
               />
               <span className="text-xs text-[#57534E] leading-relaxed">
-                I agree to use Consumer Seva for lawful complaint preparation under the Consumer Protection Act, 2019.
+                I agree to use Consumer Nyay Mitra for lawful complaint preparation under the Consumer Protection Act, 2019.
               </span>
             </label>
 

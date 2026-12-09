@@ -51,7 +51,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <h1 className="text-lg font-bold text-[#171717]">Administrative Access Denied</h1>
           <p className="text-xs text-[#737373] mt-2 leading-relaxed">
-            You do not possess administrative clearance to view the Consumer Seva Court Administration Console. This access attempt has been logged for security audits.
+            You do not possess administrative clearance to view the Consumer Nyay Mitra Court Administration Console. This access attempt has been logged for security audits.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
             <Link
@@ -98,7 +98,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
             <div>
               <span className="font-bold text-sm text-[#171717] tracking-tight">Admin Console</span>
-              <span className="block text-[10px] text-emerald-700 font-mono font-medium">Consumer Seva</span>
+              <span className="block text-[10px] text-emerald-700 font-mono font-medium">Consumer Nyay Mitra</span>
             </div>
           </Link>
         </div>

@@ -17,7 +17,7 @@ function VerifyEmailContent() {
 
         <h1 className="text-2xl font-bold text-[#141413] tracking-tight">Email verified</h1>
         <p className="text-sm text-[#57534E] mt-2 mb-6 leading-relaxed">
-          Your Consumer Seva account is active and ready for drafting complaints.
+          Your Consumer Nyay Mitra account is active and ready for drafting complaints.
         </p>
 
         <Link href="/court/dashboard" className="block">

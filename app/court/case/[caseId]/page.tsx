@@ -13,6 +13,7 @@ import { Stepper } from '@/app/components/Stepper';
 import { FormControls } from '@/app/components/FormControls';
 import { DocumentPreview } from '@/app/components/preview/DocumentPreview';
 import { AdminSidebar } from '@/app/components/AdminSidebar';
+import { FilingInstructionsModal } from '@/app/components/FilingInstructionsModal';
 import { exportToDocx } from '@/app/lib/docxExport';
 import { Icons } from '@/app/components/ui/Icons';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ import {
   CheckCircle2,
   Clock,
   AlertCircle,
+  Info,
 } from 'lucide-react';
 
 // Steps
@@ -63,6 +65,20 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
   const [isExportingDocx, setIsExportingDocx] = useState<boolean>(false);
   const [loadingCase, setLoadingCase] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [instructionsOpen, setInstructionsOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!loadingCase && !loadError && typeof window !== 'undefined') {
+      const storageKey = `seen_filing_instructions_${caseId}`;
+      if (!window.sessionStorage.getItem(storageKey)) {
+        const timer = window.setTimeout(() => {
+          setInstructionsOpen(true);
+          window.sessionStorage.setItem(storageKey, '1');
+        }, 0);
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, [loadingCase, loadError, caseId]);
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoadRef = useRef<boolean>(true);
@@ -429,6 +445,21 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
                 )}
               </div>
 
+              {/* Filing Instructions Note Trigger */}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setInstructionsOpen(true)}
+                className="h-9 px-2.5 rounded-xl border-amber-200 bg-amber-50/80 hover:bg-amber-100/80 text-xs font-semibold text-amber-900"
+                title={language === 'hi' ? 'शिकायत दाखिल करने से पूर्व आवश्यक निर्देश' : 'Instructions before filing'}
+              >
+                <Info size={13} className="text-amber-700" />
+                <span className="hidden md:inline">
+                  {language === 'hi' ? 'आवश्यक निर्देश' : 'Filing Note'}
+                </span>
+              </Button>
+
               {/* Language Switcher */}
               <Button
                 type="button"
@@ -585,6 +616,12 @@ export default function CaseEditorPage({ params }: CaseEditorPageProps) {
           </div>
         </div>
       </div>
+
+      <FilingInstructionsModal
+        open={instructionsOpen}
+        onOpenChange={setInstructionsOpen}
+        defaultLanguage={language}
+      />
     </LanguageProvider>
   );
 }

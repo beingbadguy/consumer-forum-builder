@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { CourtNav } from '@/app/components/court/CourtNav';
+import { DisclaimerSection } from '@/app/components/DisclaimerSection';
 import { CaseRecord } from '@/app/lib/repository';
 import { exportToDocx } from '@/app/lib/docxExport';
 import {
@@ -375,6 +376,8 @@ export default function UserDashboardPage() {
           )}
         </div>
       </main>
+
+      <DisclaimerSection />
     </div>
   );
 }

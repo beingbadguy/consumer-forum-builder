@@ -3,7 +3,7 @@ export type AppLanguage = 'hi' | 'en';
 export const TRANSLATIONS = {
   hi: {
     brand: {
-      title: 'Consumer Seva',
+      title: 'Consumer Nyay Mitra',
       subtitle: 'उपभोक्ता केस ड्राफ्टिंग समाधान',
     },
     nav: {
@@ -215,7 +215,7 @@ export const TRANSLATIONS = {
   },
   en: {
     brand: {
-      title: 'Consumer Seva',
+      title: 'Consumer Nyay Mitra',
       subtitle: 'Consumer case drafting solution',
     },
     nav: {

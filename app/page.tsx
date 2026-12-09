@@ -4,7 +4,9 @@ import React from 'react';
 import Link from 'next/link';
 import { useAuth } from './context/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Scale, ArrowRight, FileText, Languages, Download } from 'lucide-react';
+import { BrandLogo } from '@/app/components/BrandLogo';
+import { DisclaimerSection } from '@/app/components/DisclaimerSection';
+import { ArrowRight, FileText, Languages, Download } from 'lucide-react';
 
 const CAPABILITIES = [
   {
@@ -33,11 +35,9 @@ export default function LandingPage() {
       <header className="sticky top-0 z-40 bg-[#FAFAF8]/90 backdrop-blur-md border-b border-[#E7E5E4]">
         <div className="max-w-5xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#064E3B] flex items-center justify-center text-white shrink-0 transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none">
-              <Scale size={17} />
-            </div>
+            <BrandLogo size={34} className="transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none" />
             <span className="font-bold text-base sm:text-lg tracking-tight text-[#141413] whitespace-nowrap">
-              Consumer <span className="text-[#065F46]">Seva</span>
+              Consumer <span className="text-[#D97706]">Nyay Mitra</span>
             </span>
           </Link>
 
@@ -87,10 +87,6 @@ export default function LandingPage() {
       <main className="flex-1 flex flex-col justify-center">
         <section className="max-w-5xl mx-auto w-full px-4 sm:px-6 pt-16 pb-14 sm:pt-24 sm:pb-20">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#065F46]">
-              Consumer Protection Act, 2019
-            </p>
-
             <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-[3.6rem] font-medium tracking-[-0.025em] leading-[1.08] text-[#141413]">
               Draft your consumer court complaint, ready to file.
             </h1>
@@ -140,12 +136,16 @@ export default function LandingPage() {
         </section>
       </main>
 
+      {/* Disclaimer */}
+      <DisclaimerSection />
+
       {/* Footer */}
       <footer className="border-t border-[#E7E5E4] bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#78716C]">
           <div className="flex items-center gap-2">
-            <Scale size={15} className="text-[#065F46]" />
-            <span className="font-semibold text-[#141413]">Consumer Seva</span>
+            <BrandLogo size={20} />
+            <span className="font-semibold text-[#141413]">Consumer Nyay Mitra</span>
+            <span>· Aapki shikayat, humara draft</span>
             <span>&copy; {new Date().getFullYear()}</span>
           </div>
           <div className="flex items-center gap-6">

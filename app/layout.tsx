@@ -48,7 +48,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Consumer Seva — Consumer Court Complaint Drafting',
+  title: 'Consumer Nyay Mitra — Consumer Court Complaint Drafting',
   description:
     'Prepare District, State, and National Consumer Commission petitions in English or Hindi under the Consumer Protection Act, 2019.',
 };
