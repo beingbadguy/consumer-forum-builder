@@ -573,32 +573,35 @@ export async function generateDocxBlob(
       spaceBefore: 160,
       spaceAfter: 20,
     }),
-    pRuns([{ text: '(' }, fillRun(primaryComplainant.name, 25), { text: ')' }], {
-      align: AlignmentType.CENTER,
-      spaceBefore: 10,
-      spaceAfter: 20,
-    }),
   ];
 
   if (hasAdvocate) {
     indexSigRight.push(
-      p(isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता', {
+      p(isEn ? 'Advocate Signature' : 'अधिवक्ता के हस्ताक्षर', {
         bold: true,
         align: AlignmentType.CENTER,
         size: 21,
-        spaceBefore: 20,
-        spaceAfter: 20,
+        spaceBefore: 15,
+        spaceAfter: 10,
       }),
-      pRuns([fillRun(cd.advocateName, 25)], { align: AlignmentType.CENTER, spaceBefore: 20, spaceAfter: 10 }),
-      p(isEn ? 'Advocate' : 'अधिवक्ता', { bold: true, align: AlignmentType.CENTER, size: 21, spaceBefore: 0, spaceAfter: 0 })
+      pRuns([{ text: '(' }, fillRun(cd.advocateName, 25), { text: ')' }], {
+        align: AlignmentType.CENTER,
+        spaceBefore: 0,
+        spaceAfter: 0,
+      })
     );
   } else {
     indexSigRight.push(
-      p(isEn ? 'Complainant in Person' : 'परिवादी (व्यक्तिगत रूप से)', {
+      p(isEn ? 'Complainant Signature' : 'परिवादी के हस्ताक्षर', {
         bold: true,
         align: AlignmentType.CENTER,
         size: 21,
-        spaceBefore: 20,
+        spaceBefore: 15,
+        spaceAfter: 10,
+      }),
+      pRuns([{ text: '(' }, fillRun(primaryComplainant.name, 25), { text: ')' }], {
+        align: AlignmentType.CENTER,
+        spaceBefore: 0,
         spaceAfter: 0,
       })
     );
@@ -1739,27 +1742,28 @@ export async function generateDocxBlob(
   ];
 
   const prayerSigRight: Paragraph[] = [
-    pRuns([{ text: '(' }, fillRun(primaryComplainant.name, 25), { text: ')' }], {
+    p('...................................................', {
       align: AlignmentType.CENTER,
+      size: 21,
       spaceBefore: 40,
-      spaceAfter: 20,
+      spaceAfter: 10,
     }),
   ];
   if (hasAdvocate) {
     prayerSigRight.push(
-      p(isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता', { bold: true, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 15 }),
-      pRuns([fillRun(cd.advocateName, 25)], { align: AlignmentType.CENTER, spaceBefore: 15, spaceAfter: 10 }),
-      p(isEn ? 'Advocate' : 'अधिवक्ता', { bold: true, align: AlignmentType.CENTER, spaceBefore: 0, spaceAfter: 0 })
+      p(isEn ? 'Advocate Signature' : 'अधिवक्ता के हस्ताक्षर', { bold: true, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10 }),
+      pRuns([{ text: '(' }, fillRun(cd.advocateName, 25), { text: ')' }], { align: AlignmentType.CENTER, spaceBefore: 0, spaceAfter: 0 })
     );
   } else {
     prayerSigRight.push(
-      p(isEn ? 'Complainant in Person' : 'परिवादी (व्यक्तिगत रूप से)', {
+      p(isEn ? 'Complainant Signature' : 'परिवादी के हस्ताक्षर', {
         bold: true,
         align: AlignmentType.CENTER,
         size: 21,
         spaceBefore: 10,
-        spaceAfter: 0,
-      })
+        spaceAfter: 10,
+      }),
+      pRuns([{ text: '(' }, fillRun(primaryComplainant.name, 25), { text: ')' }], { align: AlignmentType.CENTER, spaceBefore: 0, spaceAfter: 0 })
     );
   }
 
@@ -1858,17 +1862,20 @@ export async function generateDocxBlob(
     ),
     pRuns(
       [
-        { text: isEn ? 'Complainant\n' : 'परिवादी\n', bold: true, size: 22 },
-        { text: '(', size: 22 },
-        fillRun(primaryComplainant.name, 25),
-        { text: ')\n', size: 22 },
+        { text: '...................................................\n', color: '475569', size: 22 },
         ...(hasAdvocate
           ? [
-              { text: isEn ? 'Through Counsel\n' : 'द्वारा अधिवक्ता\n', bold: true, size: 22 },
+              { text: isEn ? 'Advocate Signature\n' : 'अधिवक्ता के हस्ताक्षर\n', bold: true, size: 22 },
+              { text: '(', size: 22 },
               fillRun(cd.advocateName, 25),
-              { text: `\n${isEn ? 'Advocate' : 'अधिवक्ता'}`, bold: true, size: 22 },
+              { text: ')', size: 22 },
             ]
-          : [{ text: isEn ? '(Filed in Person)' : '(व्यक्तिगत रूप से दायर)', bold: true, size: 21 }]),
+          : [
+              { text: isEn ? 'Complainant Signature\n' : 'परिवादी के हस्ताक्षर\n', bold: true, size: 22 },
+              { text: '(', size: 22 },
+              fillRun(primaryComplainant.name, 25),
+              { text: ')', size: 22 },
+            ]),
       ],
       { align: AlignmentType.RIGHT, spaceBefore: 60, spaceAfter: 120 }
     ),
@@ -2058,7 +2065,7 @@ export async function generateDocxBlob(
             createRichCell(
               [
                 p('________________________', { align: AlignmentType.CENTER, size: 24, spaceBefore: 240, spaceAfter: 20 }),
-                p(isEn ? 'Deponent' : 'शपथकर्ता (Deponent)', {
+                p(isEn ? 'Deponent Signature' : 'शपथकर्ता के हस्ताक्षर (Deponent Signature)', {
                   bold: true,
                   align: AlignmentType.CENTER,
                   size: 24,

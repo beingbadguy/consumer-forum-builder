@@ -190,15 +190,16 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
 
             <div className="text-center space-y-1">
               <div className="font-mono text-slate-600 mb-1">...................................................</div>
-              <div>({fill(primaryComplainant.name, 25)})</div>
               {hasAdvocate ? (
                 <>
-                  <div className="font-semibold text-[10.5pt]">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
-                  <div className="font-bold text-[11pt] mt-1">{fill(cd.advocateName, 25)}</div>
-                  <div className="font-bold text-[10.5pt]">{isEn ? 'Advocate' : 'अधिवक्ता'}</div>
+                  <div className="font-bold text-[10.5pt]">{isEn ? 'Advocate Signature' : 'अधिवक्ता के हस्ताक्षर'}</div>
+                  <div className="font-bold text-[11pt]">({fill(cd.advocateName, 25)})</div>
                 </>
               ) : (
-                <div className="font-bold text-[10.5pt] mt-1">{isEn ? 'Complainant in Person' : 'परिवादी (व्यक्तिगत रूप से)'}</div>
+                <>
+                  <div className="font-bold text-[10.5pt]">{isEn ? 'Complainant Signature' : 'परिवादी के हस्ताक्षर'}</div>
+                  <div className="font-bold text-[11pt]">({fill(primaryComplainant.name, 25)})</div>
+                </>
               )}
             </div>
           </div>
@@ -975,15 +976,17 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
                 </div>
 
                 <div className="text-center space-y-0.5">
-                  <div>({fill(primaryComplainant.name, 25)})</div>
+                  <div className="font-mono text-slate-600 mb-1">...................................................</div>
                   {hasAdvocate ? (
                     <>
-                      <div className="font-semibold">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
-                      <div className="mt-1.5">{fill(cd.advocateName, 25)}</div>
-                      <div className="font-bold">{isEn ? 'Advocate' : 'अधिवक्ता'}</div>
+                      <div className="font-bold">{isEn ? 'Advocate Signature' : 'अधिवक्ता के हस्ताक्षर'}</div>
+                      <div>({fill(cd.advocateName, 25)})</div>
                     </>
                   ) : (
-                    <div className="font-bold text-[10.5pt] mt-1">{isEn ? 'Complainant in Person' : 'परिवादी (व्यक्तिगत रूप से)'}</div>
+                    <>
+                      <div className="font-bold">{isEn ? 'Complainant Signature' : 'परिवादी के हस्ताक्षर'}</div>
+                      <div>({fill(primaryComplainant.name, 25)})</div>
+                    </>
                   )}
                 </div>
               </div>
@@ -1016,16 +1019,17 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
 
                 <div className="mt-3 flex justify-end text-[11pt]">
                   <div className="text-center space-y-0.5">
-                    <div className="font-bold">{isEn ? 'Complainant' : 'परिवादी'}</div>
-                    <div className="my-1">({fill(primaryComplainant.name, 25)})</div>
+                    <div className="font-mono text-slate-600 mb-1">...................................................</div>
                     {hasAdvocate ? (
                       <>
-                        <div className="font-semibold">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
-                        <div className="mt-1.5">{fill(cd.advocateName, 25)}</div>
-                        <div className="font-bold">{isEn ? 'Advocate' : 'अधिवक्ता'}</div>
+                        <div className="font-bold">{isEn ? 'Advocate Signature' : 'अधिवक्ता के हस्ताक्षर'}</div>
+                        <div>({fill(cd.advocateName, 25)})</div>
                       </>
                     ) : (
-                      <div className="font-semibold text-[10.5pt] mt-1">{isEn ? '(Filed in Person)' : '(व्यक्तिगत रूप से दायर)'}</div>
+                      <>
+                        <div className="font-bold">{isEn ? 'Complainant Signature' : 'परिवादी के हस्ताक्षर'}</div>
+                        <div>({fill(primaryComplainant.name, 25)})</div>
+                      </>
                     )}
                   </div>
                 </div>
@@ -1070,16 +1074,17 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
 
             <div className="mt-4 flex justify-end text-[11pt]">
               <div className="text-center space-y-0.5">
-                <div className="font-bold">{isEn ? 'Complainant' : 'परिवादी'}</div>
-                <div className="my-1">({fill(primaryComplainant.name, 25)})</div>
+                <div className="font-mono text-slate-600 mb-1">...................................................</div>
                 {hasAdvocate ? (
                   <>
-                    <div className="font-semibold">{isEn ? 'Through Counsel' : 'द्वारा अधिवक्ता'}</div>
-                    <div className="mt-1.5">{fill(cd.advocateName, 25)}</div>
-                    <div className="font-bold">{isEn ? 'Advocate' : 'अधिवक्ता'}</div>
+                    <div className="font-bold">{isEn ? 'Advocate Signature' : 'अधिवक्ता के हस्ताक्षर'}</div>
+                    <div>({fill(cd.advocateName, 25)})</div>
                   </>
                 ) : (
-                  <div className="font-semibold text-[10.5pt] mt-1">{isEn ? '(Filed in Person)' : '(व्यक्तिगत रूप से दायर)'}</div>
+                  <>
+                    <div className="font-bold">{isEn ? 'Complainant Signature' : 'परिवादी के हस्ताक्षर'}</div>
+                    <div>({fill(primaryComplainant.name, 25)})</div>
+                  </>
                 )}
               </div>
             </div>
@@ -1171,7 +1176,7 @@ export const LegalPages: React.FC<LegalPagesProps> = ({
 
             <div className="text-center">
               <div className="border-b border-black w-48 mb-1"></div>
-              <div className="font-bold">{isEn ? 'Deponent' : 'शपथकर्ता (Deponent)'}</div>
+              <div className="font-bold">{isEn ? 'Deponent Signature' : 'शपथकर्ता के हस्ताक्षर (Deponent Signature)'}</div>
             </div>
           </div>
           <div className="text-right text-[10pt] text-slate-500 mt-14">
